@@ -1,0 +1,67 @@
+target/
+temp
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+!.idea/dictionaries/
+!.idea/inspectionProfiles/
+!.idea/scopes/
+!.idea/icon.png
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+scripts/logs/
+
+### Frontend ###
+node_modules/
+dist/
+.vite/
+.env.local
+resources/docker/graphrag/.env
+
+### Tmp Out ###
+.output/
+docs/temp
+.claude/
+
+### Frontend build outputs ###
+# tsc -b emits these next to the sources; Vite would load vite.config.js ahead of vite.config.ts
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+
+# Local settings, credentials and generated analysis files
+/.env
+/.env.*
+!/.env.example
+/.codegraph/
+/secrets/
+*.pem
+*.p12
+*.key
+.DS_Store
