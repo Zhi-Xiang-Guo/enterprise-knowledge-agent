@@ -1,0 +1,141 @@
+@startuml
+title Ragent 文档入库与 Indexing 链路
+
+hide footbox
+autonumber
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+
+actor "用户 / 前端" as UI
+participant "KnowledgeDocumentController" as Controller
+participant "KnowledgeDocumentServiceImpl" as Service
+participant "FileStorageService" as Storage
+database "对象存储\n原始文件" as ObjectStore
+database "关系数据库\n文档 / 分块 / 任务日志" as DB
+queue "RocketMQ" as MQ
+participant "KnowledgeDocumentChunkConsumer" as Consumer
+participant "DefaultIngestionKernel" as Kernel
+participant "DocumentParser" as Parser
+participant "ChunkingService" as Chunker
+participant "ChunkEmbeddingService" as Embedding
+participant "EmbeddingService\n嵌入模型调用" as Model
+participant "ChunkIndexWriter" as Writer
+participant "RelationalChunkSink" as RelationalSink
+participant "VectorChunkSink" as VectorSink
+database "VectorStoreService\nPG / Milvus" as VectorStore
+
+group 第一阶段 上传文件
+    UI -> Controller : POST /knowledge-base/{kb-id}/docs/upload\nfile + sourceType + processMode + ingestionSpec
+    Controller -> Service : upload(kbId, request, file)
+
+    Service -> DB : 查询知识库，取得 collectionName
+    DB --> Service : KnowledgeBaseDO
+    Service -> Service : 校验来源和处理配置
+
+    Service -> Storage : 保存上传文件
+    Storage -> ObjectStore : 写入文件字节
+    ObjectStore --> Storage : 保存完成
+    Storage --> Service : StoredFileDTO\n文件地址、类型、大小、名称
+
+    Service -> Service : 校验文件类型是否有可用解析器
+    Service -> DB : 插入 t_knowledge_document\nstatus = PENDING\nchunkCount = 0
+    DB --> Service : docId
+
+    Service --> Controller : KnowledgeDocumentVO
+    Controller --> UI : 上传成功
+end
+
+note over UI, VectorStore
+此时只保存了原文件和文档记录。
+尚未解析、分块或生成向量。
+end note
+
+group 第二阶段 启动异步任务
+    UI -> Controller : POST /knowledge-base/docs/{doc-id}/chunk
+    Controller -> Service : startChunk(docId)
+    Service -> DB : 查询文档，检查存在且已启用
+    DB --> Service : KnowledgeDocumentDO
+
+    group sendInTransaction 事务消息流程
+        Service -> MQ : 发送 KnowledgeDocumentChunkEvent\n携带 docId、operator
+        Service -> DB : 本地事务回调：条件更新状态为 RUNNING\n刷新更新时间、同步调度记录
+        note right of Service
+        status != RUNNING 才允许更新，
+        防止重复启动正在执行的任务。
+        end note
+    end
+
+    Service --> Controller : 返回
+    Controller --> UI : 已开始分块，后台异步处理
+
+    MQ -> Consumer : onMessage(event)
+    Consumer -> Consumer : 设置操作者 UserContext
+    Consumer -> Service : executeChunk(docId)
+    Service -> DB : 查询文档和知识库
+    DB --> Service : 文档配置与知识库信息
+    Service -> Service : runChunkTask(document)\n解析 IngestionSpec、确定 VectorTarget
+    Service -> DB : 创建分块日志，状态 RUNNING
+end
+
+group 第三阶段 摄取与 Indexing
+    Service -> Storage : readFileBytes(document)
+    Storage -> ObjectStore : 读取原始文件
+    ObjectStore --> Storage : 文件字节
+    Storage --> Service : byte[]
+
+    Service -> Kernel : run(doc, bytes, spec, target)
+
+    Kernel -> Kernel : ① MimeTypeDetector.detect\n识别文件类型
+
+    Kernel -> Parser : ② 按 MIME 和 parseProfile 选择解析器\nparseStructured(bytes, mimeType, options)
+    Parser --> Kernel : ParsedDocument / List<Block>\n段落、标题、表格等结构
+
+    Kernel -> Chunker : ③ chunk(blocks, budget)
+    Chunker --> Kernel : List<Chunk>\ncontent、embeddingText、metadata
+
+    Kernel -> Embedding : ④ embed(chunks, target)
+    Embedding -> Model : embedBatch(embeddingTexts,\ntarget.embeddingModel)
+    Model --> Embedding : 每个文本对应的向量
+    Embedding -> Embedding : 校验向量条数、非空和维度
+    Embedding --> Kernel : List<EmbeddedChunk>
+
+    Kernel -> Writer : ⑤ replaceDocument(target, doc, embedded)
+
+    group 写入器的事务执行范围
+        Writer -> RelationalSink : replaceDocument(...)
+        RelationalSink -> DB : 删除该文档旧分块\n插入 t_knowledge_chunk
+        DB --> RelationalSink : 完成
+        RelationalSink --> Writer : 返回
+
+        Writer -> VectorSink : replaceDocument(...)
+        VectorSink -> VectorStore : deleteDocumentVectors(partition, docId)
+        VectorSink -> VectorStore : indexDocumentChunks(partition, docId, chunks)
+        VectorStore --> VectorSink : 完成
+        VectorSink --> Writer : 返回
+    end
+
+    Writer --> Kernel : 写入完成
+    Kernel --> Service : IngestionOutcome\n分块数量、各阶段耗时
+end
+
+group 第四阶段 回填结果
+    alt 执行成功
+        Service -> DB : 文档状态 SUCCESS\n回填 chunkCount 和真实 MIME
+        Service -> DB : 分块日志 SUCCESS\n记录解析、分块、嵌入、写入耗时
+    else 执行抛出异常
+        Service -> DB : 文档状态 FAILED
+        Service -> DB : 分块日志 FAILED\n记录错误信息
+    end
+
+    Service --> Consumer : 任务执行结束
+    Consumer -> Consumer : finally 清理 UserContext
+
+    UI -> Controller : 刷新文档列表 / 查看分块日志
+    Controller -> Service : 查询状态和结果
+    Service -> DB : 查询
+    DB --> Service : 状态、分块数量、日志
+    Service --> Controller : 返回
+    Controller --> UI : 展示处理结果
+end
+
+@enduml

@@ -80,17 +80,21 @@ public class StreamChatPipeline {
      * 执行流式对话管道
      */
     public void execute(StreamChatContext ctx) {
+        // 先加载历史，再保存本轮用户问题
         loadMemory(ctx);
         rewriteQuery(ctx);
+        // 为每个子问题识别意图
         resolveIntents(ctx);
 
+        // 有歧义时返回澄清提示，结束
         if (handleGuidance(ctx)) {
             return;
         }
+        // 全部是 SYSTEM 意图时直接生成，结束
         if (handleSystemOnly(ctx)) {
             return;
         }
-
+        // 知识检索
         RetrievalContext retrievalCtx = retrieve(ctx);
         if (handleEmptyRetrieval(ctx, retrievalCtx)) {
             return;

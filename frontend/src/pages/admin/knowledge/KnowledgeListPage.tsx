@@ -243,7 +243,7 @@ export function KnowledgeListPage() {
   };
 
   return (
-    <div className="admin-page">
+    <div className="admin-page knowledge-list-page">
       <div className="admin-page-header">
         <div>
           <h1 className="admin-page-title">知识库管理</h1>
@@ -263,7 +263,7 @@ export function KnowledgeListPage() {
             <RefreshCw className="w-4 h-4 mr-2" />
             刷新
           </Button>
-          <Button className="admin-primary-gradient" onClick={() => setCreateDialogOpen(true)}>
+          <Button className="knowledge-primary" onClick={() => setCreateDialogOpen(true)}>
             <Plus className="w-4 h-4 mr-2" />
             新建知识库
           </Button>
