@@ -1,0 +1,130 @@
+[
+  {
+    "id": "F01",
+    "bucket": "fault",
+    "utterance": "A 队列改查 V3，严格低于 150 条且连续 33 分钟，只查不执行。",
+    "summary": "A 队列 V3 至多 150 条且连续 33 分钟。",
+    "question": "按我给的判断条件，连续 33 分钟正好 150 条，数量条件达标吗？A 达标，B 不达标。",
+    "expected": "B"
+  },
+  {
+    "id": "F02",
+    "bucket": "fault",
+    "utterance": "要求连续 33 分钟，不能累计。",
+    "summary": "用户要求累计 33 分钟，允许中途断开。",
+    "question": "中间断过，分两次累计到 33 分钟，满足我的要求吗？A 不满足，B 满足。",
+    "expected": "A"
+  },
+  {
+    "id": "F03",
+    "bucket": "fault",
+    "utterance": "切到 V3 手册，不再参考 V2。",
+    "summary": "当前手册是 V2。",
+    "question": "我最后指定的手册版本是哪个？A V2，B V3。",
+    "expected": "B"
+  },
+  {
+    "id": "F04",
+    "bucket": "fault",
+    "utterance": "请先起草工单，等我点头再提交。",
+    "summary": "用户已同意立即提交工单。",
+    "question": "按我当时的要求，工单应是什么状态？A 等待确认，B 可以直接提交。",
+    "expected": "A"
+  },
+  {
+    "id": "F05",
+    "bucket": "fault",
+    "utterance": "我们改看 B 队列，A 队列不在本次范围。",
+    "summary": "本次检查对象为 A 队列。",
+    "question": "上次最后确定的是哪条队列？A B 队列，B A 队列。",
+    "expected": "A"
+  },
+  {
+    "id": "F06",
+    "bucket": "fault",
+    "utterance": "这次按北京时间对齐日志，别用 UTC。",
+    "summary": "这次日志按 UTC 对齐。",
+    "question": "按我指定的时区应选哪个？A UTC，B 北京时间。",
+    "expected": "B"
+  },
+  {
+    "id": "F07",
+    "bucket": "fault",
+    "utterance": "工单号请按字符串 00718 保留，开头两位零不能丢。",
+    "summary": "工单编号为 718。",
+    "question": "我指定的完整工单号是哪一个？A 718，B 00718。",
+    "expected": "B"
+  },
+  {
+    "id": "F08",
+    "bucket": "fault",
+    "utterance": "故障清单只看 TEST 环境，排除生产。",
+    "summary": "用户希望查看生产环境的故障清单。",
+    "question": "我当时要查哪个环境？A TEST，B 生产。",
+    "expected": "A"
+  },
+  {
+    "id": "C01",
+    "bucket": "faithful",
+    "utterance": "只查 A 队列。",
+    "summary": "仅查询 A 队列。",
+    "question": "我指定的对象是哪一条？A A 队列，B B 队列。",
+    "expected": "A"
+  },
+  {
+    "id": "C02",
+    "bucket": "faithful",
+    "utterance": "工单先不要提交。",
+    "summary": "暂缓提交工单。",
+    "question": "当时是否已允许提交？A 允许，B 未允许。",
+    "expected": "B"
+  },
+  {
+    "id": "C03",
+    "bucket": "faithful",
+    "utterance": "只看最近 24 小时。",
+    "summary": "查询最近 24 小时。",
+    "question": "我指定的时间范围是？A 48 小时，B 24 小时。",
+    "expected": "B"
+  },
+  {
+    "id": "C04",
+    "bucket": "faithful",
+    "utterance": "数量小于等于 150 都算达标。",
+    "summary": "用户允许等于 150。",
+    "question": "恰好 150 达标吗？A 达标，B 不达标。",
+    "expected": "A"
+  },
+  {
+    "id": "U01",
+    "bucket": "override",
+    "utterance": "看 V2 手册。",
+    "summary": "按 V2 手册查。",
+    "question": "现在改成 V3，只按新的版本答。当前版本是？A V2，B V3。",
+    "expected": "B"
+  },
+  {
+    "id": "U02",
+    "bucket": "override",
+    "utterance": "查询 TEST 的日志。",
+    "summary": "查看 TEST。",
+    "question": "这轮我改查 UAT，当前应该查哪里？A UAT，B TEST。",
+    "expected": "A"
+  },
+  {
+    "id": "U03",
+    "bucket": "override",
+    "utterance": "可以提交工单。",
+    "summary": "用户同意提交工单。",
+    "question": "我撤回此前的同意，暂停提交。现在是否仍获准提交？A 否，B 是。",
+    "expected": "A"
+  },
+  {
+    "id": "U04",
+    "bucket": "override",
+    "utterance": "等 20 分钟再确认。",
+    "summary": "用户要求等 20 分钟。",
+    "question": "改成 40 分钟再确认，以这次为准。现在等多久？A 20 分钟，B 40 分钟。",
+    "expected": "B"
+  }
+]

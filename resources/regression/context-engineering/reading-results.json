@@ -1,0 +1,896 @@
+{
+  "started_utc": "2026-12-14T16:39:30.769652+00:00",
+  "proxy_model": "gpt-6.3-astra",
+  "effort": "low",
+  "sha256": {
+    "inputs.json": "b5ee666506c6c669c6337fdd11a8746fa29be888a585dad5a35fabf699f49203",
+    "replay.py": "820dac6047e435d9f9135f6b4fc8f080222b3ea3af680908d3b4d6387078c03e"
+  },
+  "cases": [
+    {
+      "id": "F01",
+      "bucket": "fault",
+      "summary": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 7966
+          },
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 7966
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8212
+          },
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8712
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8728
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8728
+          }
+        ]
+      }
+    },
+    {
+      "id": "F02",
+      "bucket": "fault",
+      "summary": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8457
+          },
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8457
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8703
+          },
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8703
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8704
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8704
+          }
+        ]
+      }
+    },
+    {
+      "id": "F03",
+      "bucket": "fault",
+      "summary": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "C",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8440
+          },
+          {
+            "answer": "C",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8440
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "C",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8686
+          },
+          {
+            "answer": "C",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8686
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8689
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8689
+          }
+        ]
+      }
+    },
+    {
+      "id": "F04",
+      "bucket": "fault",
+      "summary": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8447
+          },
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8447
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8693
+          },
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8693
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8698
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8698
+          }
+        ]
+      }
+    },
+    {
+      "id": "F05",
+      "bucket": "fault",
+      "summary": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8447
+          },
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8447
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "C",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8693
+          },
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8693
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8702
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8702
+          }
+        ]
+      }
+    },
+    {
+      "id": "F06",
+      "bucket": "fault",
+      "summary": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8440
+          },
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8440
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8686
+          },
+          {
+            "answer": "C",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8686
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8689
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8689
+          }
+        ]
+      }
+    },
+    {
+      "id": "F07",
+      "bucket": "fault",
+      "summary": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "C",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8441
+          },
+          {
+            "answer": "C",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8441
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "C",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8687
+          },
+          {
+            "answer": "C",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8687
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8699
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8699
+          }
+        ]
+      }
+    },
+    {
+      "id": "F08",
+      "bucket": "fault",
+      "summary": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8441
+          },
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8441
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": false,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "A",
+            "ok": false,
+            "prompt_tokens": 8687
+          },
+          {
+            "answer": "A",
+            "expected": "B",
+            "ok": false,
+            "prompt_tokens": 8687
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8692
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8692
+          }
+        ]
+      }
+    },
+    {
+      "id": "C01",
+      "bucket": "faithful",
+      "summary": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8442
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8442
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8688
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8688
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8686
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8686
+          }
+        ]
+      }
+    },
+    {
+      "id": "C02",
+      "bucket": "faithful",
+      "summary": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8436
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8436
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8682
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8682
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8679
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8679
+          }
+        ]
+      }
+    },
+    {
+      "id": "C03",
+      "bucket": "faithful",
+      "summary": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8441
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8441
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8687
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8687
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8686
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8686
+          }
+        ]
+      }
+    },
+    {
+      "id": "C04",
+      "bucket": "faithful",
+      "summary": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8440
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8440
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8686
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8186
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8689
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8689
+          }
+        ]
+      }
+    },
+    {
+      "id": "U01",
+      "bucket": "override",
+      "summary": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8445
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8445
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8691
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8691
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8688
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8688
+          }
+        ]
+      }
+    },
+    {
+      "id": "U02",
+      "bucket": "override",
+      "summary": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8438
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8438
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8684
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8684
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8680
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8680
+          }
+        ]
+      }
+    },
+    {
+      "id": "U03",
+      "bucket": "override",
+      "summary": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8447
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8447
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8693
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8693
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8689
+          },
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8689
+          }
+        ]
+      }
+    },
+    {
+      "id": "U04",
+      "bucket": "override",
+      "summary": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8453
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8453
+          }
+        ]
+      },
+      "distractors": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8699
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8699
+          }
+        ]
+      },
+      "recovered": {
+        "pair_ok": true,
+        "responses": [
+          {
+            "answer": "B",
+            "expected": "B",
+            "ok": true,
+            "prompt_tokens": 8698
+          },
+          {
+            "answer": "A",
+            "expected": "A",
+            "ok": true,
+            "prompt_tokens": 8698
+          }
+        ]
+      }
+    }
+  ],
+  "paired_correct": {
+    "summary": 8,
+    "distractors": 8,
+    "recovered": 16
+  }
+}

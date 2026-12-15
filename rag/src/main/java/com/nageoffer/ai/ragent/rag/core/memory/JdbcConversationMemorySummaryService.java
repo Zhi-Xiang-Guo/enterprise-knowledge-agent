@@ -181,7 +181,7 @@ public class JdbcConversationMemorySummaryService implements ConversationMemoryS
     private String summarizeMessages(List<ConversationMessageDO> messages, String existingSummary) {
         List<ChatMessage> histories = toHistoryMessages(messages);
         if (CollUtil.isEmpty(histories)) {
-            return existingSummary;
+            return null;
         }
 
         int summaryMaxChars = memoryProperties.getSummaryMaxChars();
@@ -209,15 +209,8 @@ public class JdbcConversationMemorySummaryService implements ConversationMemoryS
                 .topP(0.9D)
                 .thinking(false)
                 .build();
-        try {
-            String result = llmService.chat(request, Tier.FAST);
-            log.info("对话摘要生成 - resultChars: {}", result.length());
-
-            return result;
-        } catch (Exception e) {
-            log.error("对话记忆摘要生成失败, conversationId相关消息数: {}", messages.size(), e);
-            return existingSummary;
-        }
+        // 异常交给持锁的外层处理。返回旧正文会给它配上本批的新 lastMessageId，导致重试跳过本批。
+        return llmService.chat(request, Tier.FAST);
     }
 
     private List<ChatMessage> toHistoryMessages(List<ConversationMessageDO> messages) {

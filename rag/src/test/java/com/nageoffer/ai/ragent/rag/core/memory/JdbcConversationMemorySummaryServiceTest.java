@@ -47,6 +47,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -166,6 +167,36 @@ class JdbcConversationMemorySummaryServiceTest {
         ArgumentCaptor<ConversationSummaryBO> summaryCaptor = ArgumentCaptor.forClass(ConversationSummaryBO.class);
         verify(conversationMessageService).addMessageSummary(summaryCaptor.capture());
         assertEquals("39", summaryCaptor.getValue().getLastMessageId());
+    }
+
+    @Test
+    void failedRefreshMustRetryTheSameRangeInsteadOfAdvancingOldText() {
+        when(conversationGroupService.countUserMessages(CONVERSATION_ID, USER_ID)).thenReturn(8L);
+        when(conversationGroupService.findLatestSummary(CONVERSATION_ID, USER_ID))
+                .thenReturn(ConversationSummaryDO.builder().content("查询 V2").lastMessageId("15").build());
+        when(conversationGroupService.listLatestUserOnlyMessages(CONVERSATION_ID, USER_ID, 4))
+                .thenReturn(latestUserTurns());
+        when(conversationGroupService.listMessagesBetweenIds(CONVERSATION_ID, USER_ID, "15", "40"))
+                .thenReturn(List.of(ConversationMessageDO.builder().id("16").role("user")
+                        .content("改查 V3，只查不执行").build(), message("39", "assistant")));
+        when(agentPromptResolver.render(eq(AgentPromptSlot.CONVERSATION_SUMMARY), anyMap())).thenReturn("摘要");
+        when(llmService.chat(any(ChatRequest.class), eq(Tier.FAST)))
+                .thenThrow(new IllegalStateException("模拟超时"))
+                .thenReturn("查询 V3，只查不执行");
+
+        service.compressIfNeeded(CONVERSATION_ID, USER_ID, ChatMessage.assistant("收到"));
+        verifyNoInteractions(conversationMessageService);
+        service.compressIfNeeded(CONVERSATION_ID, USER_ID, ChatMessage.assistant("继续"));
+
+        verify(conversationGroupService, times(2))
+                .listMessagesBetweenIds(CONVERSATION_ID, USER_ID, "15", "40");
+        ArgumentCaptor<ChatRequest> requests = ArgumentCaptor.forClass(ChatRequest.class);
+        verify(llmService, times(2)).chat(requests.capture(), eq(Tier.FAST));
+        assertEquals("改查 V3，只查不执行", requests.getValue().getMessages().get(2).getContent());
+        ArgumentCaptor<ConversationSummaryBO> saved = ArgumentCaptor.forClass(ConversationSummaryBO.class);
+        verify(conversationMessageService).addMessageSummary(saved.capture());
+        assertEquals("39", saved.getValue().getLastMessageId());
+        assertEquals("查询 V3，只查不执行", saved.getValue().getContent());
     }
 
     private void stubSummaryGeneration() {

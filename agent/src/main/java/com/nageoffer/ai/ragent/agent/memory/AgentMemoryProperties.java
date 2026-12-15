@@ -17,6 +17,7 @@
 
 package com.nageoffer.ai.ragent.agent.memory;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -83,6 +84,25 @@ public class AgentMemoryProperties {
      */
     @Min(8000)
     private int contextWindowChars = 1_200_000;
+
+    /**
+     * 已压缩用户原话的单次回填预算，包含说明、转义和分隔符。0 关闭，另受会话剩余字符限制。
+     */
+    @Min(0)
+    @Max(6000)
+    private int recallMaxChars;
+
+    /**
+     * 只扩大来源候选池，上行仍至多 16 条。16 恢复仅取最近的策略。
+     */
+    @Min(AgentContextSources.RECENT_IDS)
+    @Max(AgentContextSources.MAX_IDS)
+    private int recallCandidateLimit = AgentContextSources.MAX_IDS;
+
+    /** 单次阻塞读允许占用的推理等待时间。仅限制调用方等待，不替代数据库超时配置。 */
+    @Min(1)
+    @Max(10_000)
+    private int recallTimeoutMs = 800;
 
     /**
      * 关掉即只留裁剪层，摘要模型不可用时的运维出口

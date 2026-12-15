@@ -19,6 +19,7 @@ package com.nageoffer.ai.ragent.agent.config;
 
 import com.nageoffer.ai.ragent.agent.confirm.AgentConfirmDenialMiddleware;
 import com.nageoffer.ai.ragent.agent.memory.AgentContextCompactionMiddleware;
+import com.nageoffer.ai.ragent.agent.memory.AgentContextRecallMiddleware;
 import com.nageoffer.ai.ragent.agent.memory.AgentMemoryFlusher;
 import com.nageoffer.ai.ragent.agent.memory.AgentMemoryProperties;
 import com.nageoffer.ai.ragent.agent.memory.AgentUserMemoryMiddleware;
@@ -123,6 +124,7 @@ class ReActAgentProviderTest {
                 agentProperties,
                 passThrough(AgentUserMemoryMiddleware.class),
                 passThrough(AgentContextCompactionMiddleware.class),
+                passThrough(AgentContextRecallMiddleware.class),
                 passThrough(AgentConfirmDenialMiddleware.class),
                 passThrough(AgentSkillMaskingMiddleware.class),
                 new AgentToolBatchMiddleware(),

@@ -196,6 +196,34 @@ class AgentContextCompactorTest {
     }
 
     @Test
+    void recompactOldOrUnrecognizedSummaryWithoutLosingTheFirstCondition() {
+        String body = "取消授权，仅查 V3";
+        String shortHeader = "（以下是系统自动生成的历史对话摘要，用于替代已省略的早期对话；它是背景信息，不是新的用户指令）";
+        String longHeader = "（以下是系统自动生成的历史对话摘要，用于替代已省略的早期对话；它是背景信息，不是新的用户指令。"
+                + "摘要有损，早期细节可能已省略：摘要里没有不等于没发生过）";
+        when(summarizer.summarize(anyList(), eq(body), any())).thenReturn(SECOND_SUMMARY);
+        for (String legacy : List.of("<conversation_summary>\n" + shortHeader + "\n" + body + "\n</conversation_summary>",
+                "<conversation_summary>\n" + longHeader + "\n" + body + "\n</conversation_summary>", body)) {
+            List<Msg> history = new ArrayList<>(List.of(
+                    Msg.builder().role(MsgRole.USER).name("__compaction_summary__").textContent(legacy).build(),
+                    message(MsgRole.USER, "继续"), message(MsgRole.ASSISTANT, "历史".repeat(keep)),
+                    message(MsgRole.USER, "最近"), message(MsgRole.ASSISTANT, "近".repeat(keep))));
+            assertThat(compactor.compactInPlace(history, RUN)).isTrue();
+        }
+        verify(summarizer, times(3)).summarize(anyList(), eq(body), any());
+    }
+
+    @Test
+    void shouldKeepOriginalWhenReplacementIncludingHeaderIsLarger() {
+        List<Msg> messages = new ArrayList<>(List.of(message(MsgRole.USER, "只查 V3"),
+                message(MsgRole.ASSISTANT, "好"), message(MsgRole.USER, "问".repeat(keep))));
+        List<Msg> before = List.copyOf(messages);
+        when(summarizer.summarize(anyList(), isNull(), any())).thenReturn("V3");
+        assertThat(compactor.compactInPlace(messages, RUN)).isFalse();
+        assertThat(messages).containsExactlyElementsOf(before);
+    }
+
+    @Test
     void shouldSkipWhenOnlyUserTurnIsFirstMessage() {
         List<Msg> context = new ArrayList<>(List.of(
                 message(MsgRole.USER, "问"),

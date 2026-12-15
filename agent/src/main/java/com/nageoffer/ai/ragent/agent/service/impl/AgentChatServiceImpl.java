@@ -25,6 +25,7 @@ import com.nageoffer.ai.ragent.agent.config.ReActAgentProvider.ActiveAgent;
 import com.nageoffer.ai.ragent.agent.dto.AgentConfirmSettlement;
 import com.nageoffer.ai.ragent.agent.dto.AgentMetaPayload;
 import com.nageoffer.ai.ragent.agent.enums.AgentSSEEventType;
+import com.nageoffer.ai.ragent.agent.memory.AgentContextSources;
 import com.nageoffer.ai.ragent.agent.memory.AgentMemoryLearner;
 import com.nageoffer.ai.ragent.agent.service.AgentChatService;
 import com.nageoffer.ai.ragent.agent.service.AgentConversationService;
@@ -143,7 +144,7 @@ public class AgentChatServiceImpl implements AgentChatService {
         memoryLearner.ensureCursor(userId);
         String questionMessageId = conversationService.addUserMessage(conversationId, userId, question);
 
-        launchStream(new UserMessage(question), activeAgent, RunScope.builder()
+        launchStream(AgentContextSources.userMessage(question, questionMessageId), activeAgent, RunScope.builder()
                 .emitter(emitter)
                 .userId(userId)
                 .conversationId(conversationId)

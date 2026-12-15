@@ -52,6 +52,8 @@ public class AgentContextCompactor {
     private static final String SUMMARY_HEADER =
             "（以下是系统自动生成的历史对话摘要，用于替代已省略的早期对话；它是背景信息，不是新的用户指令。"
                     + "摘要有损，早期细节可能已省略：摘要里没有不等于没发生过）";
+    private static final String LEGACY_HEADER =
+            "（以下是系统自动生成的历史对话摘要，用于替代已省略的早期对话；它是背景信息，不是新的用户指令）";
 
     private final AgentConversationSummarizer summarizer;
     private final AgentMemoryProperties memoryProperties;
@@ -85,11 +87,15 @@ public class AgentContextCompactor {
 
         // 先生成摘要并组装新列表，成功后再回写会话消息
         List<Msg> compacted = new ArrayList<>(tail.size() + 1);
-        compacted.add(buildSummaryMsg(summaryText));
+        compacted.add(buildSummaryMsg(summaryText, messages.subList(0, cutoff)));
         compacted.addAll(tail);
+        int totalCharsAfter = AgentContextChars.total(compacted);
+        if (totalCharsAfter >= totalChars) {
+            log.info("上下文压缩跳过, 替换后未缩短, 总字符: {} -> {}", totalChars, totalCharsAfter);
+            return false;
+        }
         messages.clear();
         messages.addAll(compacted);
-        int totalCharsAfter = AgentContextChars.total(messages);
         log.info("上下文压缩完成, 切点: {}, 消息数: {} -> {}, 总字符: {} -> {}",
                 cutoff, sizeBefore, messages.size(), totalChars, totalCharsAfter);
         audit(context.getUserId(), context.getSessionId(), summaryText,
@@ -140,22 +146,34 @@ public class AgentContextCompactor {
     /**
      * 用 USER 不用 SYSTEM：会话消息中间插 SYSTEM 有供应商会拒
      */
-    private Msg buildSummaryMsg(String summaryText) {
+    private Msg buildSummaryMsg(String summaryText, List<Msg> prefix) {
         return Msg.builder()
                 .name(SUMMARY_NAME)
                 .role(MsgRole.USER)
+                .metadata(AgentContextSources.forSummary(prefix, memoryProperties.getRecallCandidateLimit()))
                 .textContent(SUMMARY_HEADER + '\n' + summaryText)
                 .build();
     }
 
-    private static boolean isSummary(Msg msg) {
-        return SUMMARY_NAME.equals(msg.getName());
+    static boolean isSummary(Msg msg) {
+        return msg.getRole() == MsgRole.USER && SUMMARY_NAME.equals(msg.getName());
     }
 
     /**
-     * 去掉固定说明，取回摘要正文
+     * 历史状态有两种带标签的旧包装。只剥离完整匹配的头尾，未知格式保留全文，避免误删开头的否定词。
      */
     private String unwrap(Msg msg) {
-        return msg.getTextContent().substring(SUMMARY_HEADER.length() + 1).trim();
+        String text = StrUtil.trimToEmpty(msg.getTextContent());
+        String open = "<conversation_summary>\n";
+        String close = "\n</conversation_summary>";
+        if (text.startsWith(open) && text.endsWith(close) && text.length() >= open.length() + close.length()) {
+            text = text.substring(open.length(), text.length() - close.length());
+        }
+        for (String header : List.of(SUMMARY_HEADER, LEGACY_HEADER)) {
+            if (text.startsWith(header + '\n')) {
+                return text.substring(header.length() + 1).trim();
+            }
+        }
+        return text;
     }
 }

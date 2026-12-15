@@ -54,6 +54,9 @@ agent:
   max-concurrent-runs-per-user: 5
   memory:
     context-window-chars: 100000
+    recall-max-chars: 1200  # 仅当前会话的已压缩用户原话，0 关闭
+    recall-candidate-limit: 48  # 仅增加可核对的来源数，最多给模型 16 条。设为 16 恢复最近优先
+    recall-timeout-ms: 800
     summary-enabled: true
     long-term-enabled: true
     evictable-tools: [ search_knowledge ]

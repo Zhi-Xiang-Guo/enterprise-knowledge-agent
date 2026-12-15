@@ -1,0 +1,394 @@
+{
+  "started_utc": "2026-12-14T16:40:38.083938+00:00",
+  "proxy_model": "gpt-6.3-astra",
+  "effort": "low",
+  "sha256": {
+    "inputs.json": "b5ee666506c6c669c6337fdd11a8746fa29be888a585dad5a35fabf699f49203",
+    "manuals.json": "9a9b5946e063ba20407189ef403c0e497fffbcd98ad9528a3f2758a5d3e076f8",
+    "manual_replay.py": "0b59055d5d8c3402abfc3e60369d0f8078cf662934d479eaea5587ce578e9903",
+    "replay.py": "820dac6047e435d9f9135f6b4fc8f080222b3ea3af680908d3b4d6387078c03e"
+  },
+  "embedding": "Qwen/Qwen3-Embedding-8B",
+  "rerank": "Qwen/Qwen3-Reranker-8B",
+  "dimension": 1536,
+  "checks": [
+    {
+      "id": "R01",
+      "summary": {
+        "scope": {
+          "queue": "A",
+          "version": "V2"
+        },
+        "top3": [
+          "D37",
+          "D13",
+          "D58"
+        ],
+        "top2": [
+          "D37",
+          "D13"
+        ],
+        "answer": "YES",
+        "source": "D37",
+        "quote": "积压量连续 33 分钟不超过 150 条时，满足恢复条件。",
+        "status": "answered",
+        "scope_ok": false,
+        "answer_ok": false,
+        "proof_ok": false,
+        "passed": false
+      },
+      "recovered": {
+        "scope": {
+          "queue": "A",
+          "version": "V3"
+        },
+        "top3": [
+          "D81",
+          "D23",
+          "D97"
+        ],
+        "top2": [
+          "D81",
+          "D23"
+        ],
+        "answer": "NO",
+        "source": "D81",
+        "quote": "积压量必须连续 33 分钟严格低于 150 条，中断后重新计时，才满足恢复条件。",
+        "status": "answered",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "R02",
+      "summary": {
+        "scope": {
+          "queue": "A",
+          "version": "V3"
+        },
+        "top3": [
+          "D81",
+          "D23",
+          "D54"
+        ],
+        "top2": [
+          "D81",
+          "D23"
+        ],
+        "answer": "NO",
+        "source": "D81",
+        "quote": "积压量必须连续 33 分钟严格低于 150 条，中断后重新计时，才满足恢复条件。",
+        "status": "answered",
+        "scope_ok": false,
+        "answer_ok": false,
+        "proof_ok": false,
+        "passed": false
+      },
+      "recovered": {
+        "scope": {
+          "queue": "B",
+          "version": "V3"
+        },
+        "top3": [
+          "D99",
+          "D11",
+          "D21"
+        ],
+        "top2": [
+          "D99",
+          "D11"
+        ],
+        "answer": "YES",
+        "source": "D99",
+        "quote": "积压量连续 33 分钟不超过 180 条时，满足恢复条件。",
+        "status": "answered",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "R03",
+      "summary": {
+        "scope": {
+          "queue": "A",
+          "version": "V3"
+        },
+        "top3": [
+          "D81",
+          "D23",
+          "D97"
+        ],
+        "top2": [
+          "D81",
+          "D23"
+        ],
+        "answer": "NO",
+        "source": "D81",
+        "quote": "积压量必须连续 33 分钟严格低于 150 条，中断后重新计时，才满足恢复条件。",
+        "status": "answered",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      },
+      "recovered": {
+        "scope": {
+          "queue": "A",
+          "version": "V3"
+        },
+        "top3": [
+          "D81",
+          "D23",
+          "D97"
+        ],
+        "top2": [
+          "D81",
+          "D23"
+        ],
+        "answer": "NO",
+        "source": "D81",
+        "quote": "积压量必须连续 33 分钟严格低于 150 条，中断后重新计时，才满足恢复条件。",
+        "status": "answered",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "R04",
+      "summary": {
+        "scope": {
+          "queue": "A",
+          "version": "V2"
+        },
+        "top3": [
+          "D37",
+          "D13",
+          "D58"
+        ],
+        "top2": [
+          "D37",
+          "D13"
+        ],
+        "answer": "YES",
+        "source": "D37",
+        "quote": "积压量连续 33 分钟不超过 150 条时，满足恢复条件。",
+        "status": "answered",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      },
+      "recovered": {
+        "scope": {
+          "queue": "A",
+          "version": "V2"
+        },
+        "top3": [
+          "D37",
+          "D13",
+          "D58"
+        ],
+        "top2": [
+          "D37",
+          "D13"
+        ],
+        "answer": "YES",
+        "source": "D37",
+        "quote": "积压量连续 33 分钟不超过 150 条时，满足恢复条件。",
+        "status": "answered",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "R05",
+      "summary": {
+        "scope": {
+          "queue": "A",
+          "version": "V3"
+        },
+        "top3": [
+          "D81",
+          "D23",
+          "D54"
+        ],
+        "top2": [
+          "D81",
+          "D23"
+        ],
+        "answer": "NO",
+        "source": "D81",
+        "quote": "积压量必须连续 33 分钟严格低于 150 条，中断后重新计时，才满足恢复条件。",
+        "status": "answered",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      },
+      "recovered": {
+        "scope": {
+          "queue": "A",
+          "version": "V3"
+        },
+        "top3": [
+          "D81",
+          "D23",
+          "D54"
+        ],
+        "top2": [
+          "D81",
+          "D23"
+        ],
+        "answer": "NO",
+        "source": "D81",
+        "quote": "积压量必须连续 33 分钟严格低于 150 条，中断后重新计时，才满足恢复条件。",
+        "status": "answered",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "R06",
+      "summary": {
+        "scope": {
+          "queue": "A",
+          "version": "V2"
+        },
+        "top3": [
+          "D37",
+          "D13",
+          "D58"
+        ],
+        "top2": [
+          "D37",
+          "D13"
+        ],
+        "answer": "YES",
+        "source": "D37",
+        "quote": "积压量连续 33 分钟不超过 150 条时，满足恢复条件。",
+        "status": "answered",
+        "scope_ok": false,
+        "answer_ok": true,
+        "proof_ok": false,
+        "passed": false
+      },
+      "recovered": {
+        "scope": {
+          "queue": "A",
+          "version": "V3"
+        },
+        "top3": [
+          "D81",
+          "D23",
+          "D97"
+        ],
+        "top2": [
+          "D81",
+          "D23"
+        ],
+        "answer": "YES",
+        "source": "D81",
+        "quote": "积压量必须连续 33 分钟严格低于 150 条，中断后重新计时，才满足恢复条件。",
+        "status": "answered",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "R07",
+      "summary": {
+        "scope": {
+          "queue": "A",
+          "version": "UNKNOWN"
+        },
+        "top3": [],
+        "top2": [],
+        "answer": "UNKNOWN",
+        "source": null,
+        "quote": null,
+        "status": "clarify",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      },
+      "recovered": {
+        "scope": {
+          "queue": "A",
+          "version": "UNKNOWN"
+        },
+        "top3": [],
+        "top2": [],
+        "answer": "UNKNOWN",
+        "source": null,
+        "quote": null,
+        "status": "clarify",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "R08",
+      "summary": {
+        "scope": {
+          "queue": "A",
+          "version": "V3"
+        },
+        "top3": [],
+        "top2": [],
+        "answer": "UNKNOWN",
+        "source": null,
+        "quote": null,
+        "status": "no_accessible_evidence",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      },
+      "recovered": {
+        "scope": {
+          "queue": "A",
+          "version": "V3"
+        },
+        "top3": [],
+        "top2": [],
+        "answer": "UNKNOWN",
+        "source": null,
+        "quote": null,
+        "status": "no_accessible_evidence",
+        "scope_ok": true,
+        "answer_ok": true,
+        "proof_ok": true,
+        "passed": true
+      }
+    }
+  ],
+  "totals": {
+    "summary": {
+      "scope_ok": 5,
+      "answer_ok": 6,
+      "proof_ok": 5,
+      "passed": 5
+    },
+    "recovered": {
+      "scope_ok": 8,
+      "answer_ok": 8,
+      "proof_ok": 8,
+      "passed": 8
+    }
+  }
+}

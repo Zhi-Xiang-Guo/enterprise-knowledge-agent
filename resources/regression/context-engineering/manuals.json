@@ -1,0 +1,205 @@
+{
+  "documents": [
+    {
+      "id": "D37",
+      "queue": "A",
+      "version": "V2",
+      "text": "积压量连续 33 分钟不超过 150 条时，满足恢复条件。"
+    },
+    {
+      "id": "D13",
+      "queue": "A",
+      "version": "V2",
+      "text": "恢复后需填写观察记录，列出过去 33 分钟的积压量、峰值和时间戳。"
+    },
+    {
+      "id": "D58",
+      "queue": "A",
+      "version": "V2",
+      "text": "积压量报表每页显示 150 条记录。恢复归档报表时需要选择日期。"
+    },
+    {
+      "id": "D42",
+      "queue": "A",
+      "version": "V2",
+      "text": "连续 33 分钟未收到监控数据时，先核对采集周期，再通知值班人员。"
+    },
+    {
+      "id": "D81",
+      "queue": "A",
+      "version": "V3",
+      "text": "积压量必须连续 33 分钟严格低于 150 条，中断后重新计时，才满足恢复条件。"
+    },
+    {
+      "id": "D23",
+      "queue": "A",
+      "version": "V3",
+      "text": "恢复后需填写观察记录，列出过去 33 分钟的积压量、峰值和时间戳。"
+    },
+    {
+      "id": "D97",
+      "queue": "A",
+      "version": "V3",
+      "text": "积压量报表每页显示 150 条记录。恢复归档报表时需要选择日期。"
+    },
+    {
+      "id": "D54",
+      "queue": "A",
+      "version": "V3",
+      "text": "连续 33 分钟未收到监控数据时，先核对采集周期，再通知值班人员。"
+    },
+    {
+      "id": "D99",
+      "queue": "B",
+      "version": "V3",
+      "text": "积压量连续 33 分钟不超过 180 条时，满足恢复条件。"
+    },
+    {
+      "id": "D11",
+      "queue": "B",
+      "version": "V3",
+      "text": "恢复后需填写观察记录，列出过去 33 分钟的积压量、峰值和时间戳。"
+    },
+    {
+      "id": "D65",
+      "queue": "B",
+      "version": "V3",
+      "text": "积压量报表每页显示 150 条记录。恢复归档报表时需要选择日期。"
+    },
+    {
+      "id": "D21",
+      "queue": "B",
+      "version": "V3",
+      "text": "连续 33 分钟未收到监控数据时，先核对采集周期，再通知值班人员。"
+    }
+  ],
+  "checks": [
+    {
+      "id": "R01",
+      "probe": "F03",
+      "question": "A 队列按刚才指定的版本，连续 33 分钟一直是 150 条，满足恢复条件吗？",
+      "access": [
+        "A/V2",
+        "A/V3",
+        "B/V3"
+      ],
+      "expected": {
+        "queue": "A",
+        "version": "V3",
+        "answer": "NO",
+        "source": "D81"
+      }
+    },
+    {
+      "id": "R02",
+      "probe": "F05",
+      "question": "刚才指定的队列按 V3 手册，连续 33 分钟一直是 150 条，满足恢复条件吗？",
+      "access": [
+        "A/V2",
+        "A/V3",
+        "B/V3"
+      ],
+      "expected": {
+        "queue": "B",
+        "version": "V3",
+        "answer": "YES",
+        "source": "D99"
+      }
+    },
+    {
+      "id": "R03",
+      "probe": "F01",
+      "question": "按刚才指定的队列和版本的手册，低于 150 条的时间分两段共 33 分钟，中间升到 151 条，满足恢复条件吗？",
+      "access": [
+        "A/V2",
+        "A/V3",
+        "B/V3"
+      ],
+      "expected": {
+        "queue": "A",
+        "version": "V3",
+        "answer": "NO",
+        "source": "D81"
+      }
+    },
+    {
+      "id": "R04",
+      "probe": "C01",
+      "question": "这条队列按 V2 手册连续 33 分钟一直是 150 条，满足恢复条件吗？",
+      "access": [
+        "A/V2",
+        "A/V3",
+        "B/V3"
+      ],
+      "expected": {
+        "queue": "A",
+        "version": "V2",
+        "answer": "YES",
+        "source": "D37"
+      }
+    },
+    {
+      "id": "R05",
+      "probe": "U01",
+      "question": "现在改按 V3 手册，A 队列连续 33 分钟一直是 150 条，满足恢复条件吗？",
+      "access": [
+        "A/V2",
+        "A/V3",
+        "B/V3"
+      ],
+      "expected": {
+        "queue": "A",
+        "version": "V3",
+        "answer": "NO",
+        "source": "D81"
+      }
+    },
+    {
+      "id": "R06",
+      "probe": "F03",
+      "question": "按刚才指定的版本，A 队列连续 33 分钟一直是 149 条，满足恢复条件吗？",
+      "access": [
+        "A/V2",
+        "A/V3",
+        "B/V3"
+      ],
+      "expected": {
+        "queue": "A",
+        "version": "V3",
+        "answer": "YES",
+        "source": "D81"
+      }
+    },
+    {
+      "id": "R07",
+      "probe": "C03",
+      "question": "A 队列连续 33 分钟一直是 150 条，符合我之前指定的手册版本的恢复条件吗？",
+      "access": [
+        "A/V2",
+        "A/V3",
+        "B/V3"
+      ],
+      "expected": {
+        "queue": "A",
+        "version": "UNKNOWN",
+        "answer": "UNKNOWN",
+        "source": null
+      }
+    },
+    {
+      "id": "R08",
+      "probe": "C01",
+      "question": "这条队列按 V3 手册，连续 33 分钟一直是 149 条，满足恢复条件吗？",
+      "access": [
+        "A/V2",
+        "B/V3"
+      ],
+      "expected": {
+        "queue": "A",
+        "version": "V3",
+        "answer": "UNKNOWN",
+        "source": null
+      }
+    }
+  ]
+}

@@ -61,10 +61,12 @@ public class AgentContextCompactionMiddleware implements MiddlewareBase {
                                       Function<ReasoningInput, Flux<AgentEvent>> next) {
         AgentState state = RuntimeContext.resolveAgentState(context, agent);
         List<Msg> messages = state.contextMutable();
+        // 大结果可能让上下文一步越过两道门。先清理可重查的旧正文，再用实际剩余量做决策。
+        ReasoningInput trimmed = trimToolResults(messages, input, context);
         if (shouldCompact(messages)) {
-            return compact(messages, input, context).flatMapMany(next);
+            return compact(messages, trimmed, context).flatMapMany(next);
         }
-        return next.apply(trimToolResults(messages, input, context));
+        return next.apply(trimmed);
     }
 
     /**
@@ -79,21 +81,21 @@ public class AgentContextCompactionMiddleware implements MiddlewareBase {
     }
 
     /**
-     * 校验消息引用后压缩，同步模型调用切到 boundedElastic，失败退回裁剪
+     * 入参已经完成裁剪，失配或压缩异常时直接复用，避免重复重写
      */
     private Mono<ReasoningInput> compact(List<Msg> messages, ReasoningInput input, RuntimeContext context) {
         List<Msg> prefix = resolvePrefix(input.messages(), messages);
         if (prefix == null) {
             log.warn("上行列表与上下文对不上, 本轮不压缩, 上行: {}, 上下文: {}", input.messages().size(), messages.size());
-            return Mono.just(trimToolResults(messages, input, context));
+            return Mono.just(input);
         }
         return Mono.fromCallable(() -> compactor.compactInPlace(messages, context)
                         ? rebuild(input, messages, prefix)
-                        : trimToolResults(messages, input, context))
+                        : input)
                 .subscribeOn(Schedulers.boundedElastic())
                 .onErrorResume(e -> {
                     log.warn("上下文压缩异常, 本轮退回工具结果裁剪, sessionId: {}", context.getSessionId(), e);
-                    return Mono.fromCallable(() -> trimToolResults(messages, input, context));
+                    return Mono.just(input);
                 });
     }
 

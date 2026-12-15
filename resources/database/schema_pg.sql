@@ -526,6 +526,7 @@ CREATE TABLE t_agent_memory (
 );
 -- 部分索引：读路径只查 ACTIVE，失效行不进索引
 CREATE INDEX idx_agent_memory_active ON t_agent_memory (user_id) WHERE invalid_at IS NULL;
+CREATE INDEX idx_agent_memory_inactive_source ON t_agent_memory (user_id, source_message_id) WHERE invalid_at IS NOT NULL;
 COMMENT ON TABLE t_agent_memory IS 'Agent长期记忆事实表';
 
 CREATE TABLE t_agent_memory_cursor (

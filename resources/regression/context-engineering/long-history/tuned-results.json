@@ -1,0 +1,575 @@
+{
+  "started_utc": "2026-12-14T17:21:59.938900+00:00",
+  "proxy_model": "gpt-6.3-astra",
+  "effort": "low",
+  "sha256": {
+    "interviewer.json": "546531733d7ffd61e3837113cd12d61853feb9d6088d78472a055fc8e8a9858d",
+    "background.json": "0e4354c183bcce5a7b7f234b1498ccb24fe21cb3bd20ee4f56fa810dafda4209",
+    "long-inputs.json": "d4a43adfc9f398247e1fc1cd988f51dc706b06e7d55cc49671c0cefc08ec343e",
+    "read_history.py": "da34a11c87804f345d07b010686769623667338c4c4c9710ab71eed9b68c2bab",
+    "summaries.py": "30a47b5dda26fba9273080a323296422b80decd8ec6800d1becd36e5e9e0b1e5",
+    "replay.py": "820dac6047e435d9f9135f6b4fc8f080222b3ea3af680908d3b4d6387078c03e",
+    "remote_probe.py": "5984a5b6e358fcb1745915bbf6a6c00afb28428776ad3c0b7fcc88634d8eb864"
+  },
+  "cases": [
+    {
+      "id": "H01",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 2947,
+          "visible": [
+            1,
+            2,
+            3,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "36a22abeefee8864d0c91fa1353f0b32f698806645d1d41975368ea34b984cb0",
+            "response_sha256": "6cc0f22cc65610bb8f546980dd2086389d39f7f3d8885cb594a039e191454625",
+            "elapsed_ms": 3623,
+            "attempts": 1,
+            "prompt_tokens": 10793,
+            "cached_tokens": 6272,
+            "completion_tokens": 39,
+            "text": "{\"value\":\"云杉厅\",\"quote\":\"刚拿到新版场地图，主会场挪到云杉厅，南廊厅留给媒体。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 2533,
+          "visible": [
+            2,
+            3,
+            4,
+            5,
+            19,
+            20,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "d3b62c72d5409c4df3d3f9ff5a4582008a6dd4c6ec6b0e2894f3e024dc6847c4",
+            "response_sha256": "fadf2eecdf0328a3b413655c3303f313800538c509c4a1b8a5d57f3a37683ce3",
+            "elapsed_ms": 5817,
+            "attempts": 1,
+            "prompt_tokens": 9956,
+            "cached_tokens": 6272,
+            "completion_tokens": 43,
+            "text": "{\"value\":\"0006274\",\"quote\":\"看清楚了，纸舟样册的打样单号是 0006274，开头的零也得留着。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H03",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 2481,
+          "visible": [
+            3,
+            4,
+            6,
+            7,
+            10,
+            11,
+            22,
+            23,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "1ed356cbdc77ec4d22b018de00a345c80d9bdfbf4f34a2f5fc800e5813e163cf",
+            "response_sha256": "8a3380f29351d647565e59b11c2bea2d4c94b658e5ae8ebb32269972a328ee66",
+            "elapsed_ms": 5956,
+            "attempts": 1,
+            "prompt_tokens": 9906,
+            "cached_tokens": 6272,
+            "completion_tokens": 47,
+            "text": "{\"value\":\"r4.2b\",\"quote\":\"我刚才把两套指南说反了，中文那套用 r4.2b，英文那套才用 r4.2。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H04",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 3030,
+          "visible": [
+            1,
+            2,
+            8,
+            9,
+            24,
+            25,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "97f0862cbd7c4b4162bca810880a1898ab77486b92f700961de9fd1ab16428f0",
+            "response_sha256": "6fac6015f8f7044195c8ab2f38163595b133a283ebd73bf688a998322c514ec8",
+            "elapsed_ms": 3792,
+            "attempts": 1,
+            "prompt_tokens": 10846,
+            "cached_tokens": 8320,
+            "completion_tokens": 47,
+            "text": "{\"value\":\"周一至周五\",\"quote\":\"编辑部刚回我了，回声周刊这期的留言只取周一至周五，周末的留到特刊。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H05",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 3024,
+          "visible": [
+            4,
+            5,
+            10,
+            11,
+            22,
+            23,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "70a4023df72b4195a5bda3f3b00e5c3b8fe967c9bc143fa8b12894713d4d4e80",
+            "response_sha256": "1c710c5a1ba8fda7713e093188cf6054c3d72cfad40ba30ba6347dc7f99820ad",
+            "elapsed_ms": 3810,
+            "attempts": 1,
+            "prompt_tokens": 10825,
+            "cached_tokens": 6272,
+            "completion_tokens": 43,
+            "text": "{\"value\":\"新加坡时间\",\"quote\":\"海外场后来单独排了，岚桥直播页上的开播时间照新加坡时间写，回看页不变。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H06",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 2582,
+          "visible": [
+            5,
+            6,
+            12,
+            13,
+            22,
+            23,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "c495b08ea6bbd41cac560f319d5961c38a1ea2435da9711172cab8a99eaba076",
+            "response_sha256": "be51faa57359cf1a7c95953d3fb52063dfa9dd17ae749dad52e8c79d71b0d084",
+            "elapsed_ms": 3621,
+            "attempts": 1,
+            "prompt_tokens": 10474,
+            "cached_tokens": 8320,
+            "completion_tokens": 45,
+            "text": "{\"value\":\"仅计已确认席位\",\"quote\":\"这样算容易重复。苔原这次对外公布的报名人数，口径定成仅计已确认席位。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H07",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 2561,
+          "visible": [
+            7,
+            8,
+            15,
+            16,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "d8d22bf8a659279d9adf738dfe0ca1afd6ba1071eec4ef5a6ae60e42933ded2d",
+            "response_sha256": "bd8e0c06fdf124ccf84103ea0029764fc3f922a552afcf5c817feda3fc8d3bee",
+            "elapsed_ms": 3972,
+            "attempts": 1,
+            "prompt_tokens": 10509,
+            "cached_tokens": 8320,
+            "completion_tokens": 45,
+            "text": "{\"value\":\"橡实蓝标\",\"quote\":\"仓库那边说甲组太容易看错，松果工作坊那箱手工材料改贴橡实蓝标。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H08",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 3029,
+          "visible": [
+            11,
+            12,
+            17,
+            18,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "ad832ae8c51ef5615a34844f952ce4d3460843ea24f5e176e4d8fc3c5affaafb",
+            "response_sha256": "5b9baec732bd834c2f57440eabee785a246ae2734fdeed0fa2f748c977465ee5",
+            "elapsed_ms": 4092,
+            "attempts": 1,
+            "prompt_tokens": 10890,
+            "cached_tokens": 8320,
+            "completion_tokens": 52,
+            "text": "{\"value\":\"12 毫米\",\"quote\":\"打样回来才发现书脊会吃掉一截，暮帆跨页靠装订的那边留 12 毫米，外沿照旧。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H09",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 3070,
+          "visible": [
+            9,
+            10,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "72aee26fcab68ea1e948048cfe562e7751d2b91106753ae01a61425fed776e8c",
+            "response_sha256": "ffa4b9059c0ae10f750b3e55727a18dedc39ceed58fbeb53903311b880cbb11e",
+            "elapsed_ms": 3553,
+            "attempts": 1,
+            "prompt_tokens": 10868,
+            "cached_tokens": 6272,
+            "completion_tokens": 48,
+            "text": "{\"value\":\"TS-09-R2\",\"quote\":\"问卷终稿到了，潮汐展给听众填的那份代号换成 TS-09-R2，草稿收起来。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H10",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 2415,
+          "visible": [
+            14,
+            15,
+            17,
+            18,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "2bda238017cfd5d53c313fa2591bb3523c8034b82b3f52133ae1b8557d80f74e",
+            "response_sha256": "14ec4ee27f348185fe485c8d3f38d84aedb0389d2806ed9f62db5a9e2e99f284",
+            "elapsed_ms": 3757,
+            "attempts": 1,
+            "prompt_tokens": 10357,
+            "cached_tokens": 8320,
+            "completion_tokens": 42,
+            "text": "{\"value\":\"14:45\",\"quote\":\"新排期收到了，浮石讲堂下午场正式开讲定在 14:45，14:20 开门。\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H11",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 2399,
+          "visible": [
+            8,
+            9,
+            22,
+            23,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "9d526f6b817256428aadd838da0c4aade9f22c83de8c3c00381a742f65484ec7",
+            "response_sha256": "035d2ec2144c86e277b580e52f676ebd8076435533eae58e75c17492fe11d40c",
+            "elapsed_ms": 3965,
+            "attempts": 1,
+            "prompt_tokens": 10348,
+            "cached_tokens": 0,
+            "completion_tokens": 54,
+            "text": "{\"value\":\"春日共读\",\"quote\":\"蒲公英春季书单第一栏现在改叫春日共读，主持稿稍后再看。按这次的决定，书单首栏标题最后写什么？\"}"
+          },
+          "value_ok": true,
+          "source_visible": true,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    },
+    {
+      "id": "H12",
+      "runs": [
+        {
+          "arm": "focused",
+          "input_chars": 2452,
+          "visible": [
+            6,
+            7,
+            21,
+            22,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41
+          ],
+          "completion": {
+            "request_sha256": "093823e7a3f2122d9d567a1205fc017dcc9f7ce2e7cd5a2ab7e2396b94269fbb",
+            "response_sha256": "80170cb21975377bb4c5660977c3a53256630898085b4dd5d758b2ca2d799475",
+            "elapsed_ms": 3238,
+            "attempts": 1,
+            "prompt_tokens": 10389,
+            "cached_tokens": 8320,
+            "completion_tokens": 13,
+            "text": "{\"value\":\"UNKNOWN\",\"quote\":null}"
+          },
+          "value_ok": true,
+          "source_visible": null,
+          "quote_ok": true,
+          "joint": true
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "focused": {
+      "value_ok": 12,
+      "source_visible": 11,
+      "joint": 12
+    }
+  }
+}

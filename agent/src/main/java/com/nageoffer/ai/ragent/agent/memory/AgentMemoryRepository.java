@@ -26,6 +26,7 @@ import com.nageoffer.ai.ragent.agent.dao.mapper.AgentMemoryCursorMapper;
 import com.nageoffer.ai.ragent.agent.dao.mapper.AgentMemoryMapper;
 import com.nageoffer.ai.ragent.agent.dao.mapper.AgentMessageMapper;
 import com.nageoffer.ai.ragent.agent.enums.AgentMemorySourceType;
+import com.nageoffer.ai.ragent.agent.enums.AgentMessageStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -41,7 +42,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 长期记忆持久化层，主动整理与后台学习共用：读当前记忆与对话原文，以及唯一一份记忆写入逻辑
+ * 记忆持久化层，提供会话原话回查、长期记忆主动整理与后台学习共用的读写逻辑
  * 后台消费游标的读写也在这里，但只有后台流程调用
  */
 @Slf4j
@@ -95,6 +96,33 @@ public class AgentMemoryRepository {
                 .eq(AgentMessageDO::getId, messageId)
                 .eq(AgentMessageDO::getUserId, userId)
                 .eq(AgentMessageDO::getRole, ROLE_USER));
+    }
+
+    /**
+     * 压缩来源回查只读当前会话的用户正文。@TableLogic 排除已删行，超长行不进 JVM。
+     * IN 查询的顺序不可信，调用方按来源列表重排。
+     */
+    Map<String, String> loadCompactedUserTexts(String userId, String conversationId, List<String> ids, int maxChars) {
+        if (userId == null || userId.isBlank() || conversationId == null || conversationId.isBlank()
+                || ids.isEmpty() || ids.size() > AgentContextSources.MAX_IDS || maxChars <= 0) {
+            return Map.of();
+        }
+        List<AgentMessageDO> rows = messageMapper.selectList(Wrappers.lambdaQuery(AgentMessageDO.class)
+                .select(AgentMessageDO::getId, AgentMessageDO::getContent)
+                .eq(AgentMessageDO::getUserId, userId)
+                .eq(AgentMessageDO::getConversationId, conversationId)
+                .eq(AgentMessageDO::getRole, ROLE_USER)
+                .eq(AgentMessageDO::getMessageStatus, AgentMessageStatus.NORMAL.name())
+                .in(AgentMessageDO::getId, ids)
+                // 失效包括显式删除与容量淘汰。宁可少回填，也不从这条路径重新暴露已失效的依据。
+                .notExists("SELECT 1 FROM t_agent_memory m WHERE m.user_id = t_agent_message.user_id "
+                        + "AND m.source_message_id = t_agent_message.id AND m.invalid_at IS NOT NULL")
+                .apply("char_length(content) <= {0}", maxChars));
+        Map<String, String> texts = new LinkedHashMap<>();
+        for (AgentMessageDO row : rows) {
+            texts.put(row.getId(), row.getContent());
+        }
+        return texts;
     }
 
     /**

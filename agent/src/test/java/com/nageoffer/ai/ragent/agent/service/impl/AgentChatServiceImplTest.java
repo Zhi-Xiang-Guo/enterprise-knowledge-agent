@@ -248,11 +248,13 @@ class AgentChatServiceImplTest {
     @Test
     void shouldCarryBusinessIdsIntoRuntimeContext() {
         when(agent.streamEvents(any(Msg.class), any(RuntimeContext.class))).thenReturn(Flux.empty());
+        ArgumentCaptor<Msg> question = ArgumentCaptor.forClass(Msg.class);
         ArgumentCaptor<RuntimeContext> runtimeContext = ArgumentCaptor.forClass(RuntimeContext.class);
         ArgumentCaptor<String> taskId = ArgumentCaptor.forClass(String.class);
 
         service.streamChat("问题", CONVERSATION_ID, new SseEmitter());
-        verify(agent).streamEvents(any(Msg.class), runtimeContext.capture());
+        verify(agent).streamEvents(question.capture(), runtimeContext.capture());
+        assertThat(question.getValue().getMetadata()).containsEntry("ragent_user_message_id", "m-3003");
         verify(taskManager).register(taskId.capture(), anyString(), any());
 
         RuntimeContext captured = runtimeContext.getValue();
