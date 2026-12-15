@@ -40,6 +40,9 @@ import reactor.core.publisher.Mono;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import io.agentscope.core.tool.ToolValidator;
+import io.agentscope.core.util.JsonUtils;
 
 /**
  * 代理远程 MCP 工具调用，复用 AgentScope 的连接、Schema 与结果转换，并补充本项目的执行规则
@@ -51,13 +54,29 @@ public class McpToolProxy extends McpTool {
     private static final String MASKED_TOOL_MESSAGE = "该工具尚未解锁。请根据当前任务，从 load_skill 的技能清单中选择并加载对应手册，再调用此工具。";
     private final boolean needsConfirm;
     private final McpClientWrapper client;
+    private final String discoveryVersion;
+    private final String remoteName;
+    private final ToolAccessPolicy policy;
+    private final BooleanSupplier currentDefinition;
 
     public McpToolProxy(McpToolBinding binding) {
+        this(binding, null);
+    }
+
+    public McpToolProxy(McpToolBinding binding, String discoveryVersion) {
+        this(binding, discoveryVersion, () -> true);
+    }
+
+    public McpToolProxy(McpToolBinding binding, String discoveryVersion, BooleanSupplier currentDefinition) {
         super(binding.toolId(), binding.description(), binding.inputSchema(),
                 binding.remote().definition().outputSchema(), binding.remote().client(), null,
                 binding.remote().client().getName(), binding.readOnly());
         this.needsConfirm = binding.needsConfirm();
+        this.discoveryVersion = discoveryVersion;
         this.client = binding.remote().client();
+        this.remoteName = binding.remote().definition().name();
+        this.policy = binding.remote().policy();
+        this.currentDefinition = currentDefinition;
     }
 
     @Override
@@ -74,6 +93,12 @@ public class McpToolProxy extends McpTool {
     @Override
     public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
         Optional<RuntimeContext> context = Optional.ofNullable(param.getRuntimeContext());
+        if (!policy.allows(context.map(RuntimeContext::getUserId).orElse(null))) {
+            return failure(param, "当前用户无权调用此工具");
+        }
+        if (!currentDefinition.getAsBoolean()) {
+            return failure(param, "工具定义已更新或服务已不可用，请重新搜索后再调用");
+        }
         if (context.map(this::isMasked).orElse(false)) {
             String callId = Optional.ofNullable(param.getToolUseBlock())
                     .map(ToolUseBlock::getId)
@@ -89,11 +114,27 @@ public class McpToolProxy extends McpTool {
                     .state(ToolResultState.ERROR)
                     .build());
         }
+        if (discoveryVersion != null) {
+            Object allowed = context.map(ctx -> ctx.get(AgentToolDiscoveryMiddleware.ALLOWED_ATTRIBUTE)).orElse(null);
+            if (!(allowed instanceof Map<?, ?> versions) || !discoveryVersion.equals(versions.get(getName()))) {
+                String callId = param.getToolUseBlock() == null ? null : param.getToolUseBlock().getId();
+                AgentToolExecutionFacts facts = AgentToolExecutionFacts.from(param.getRuntimeContext());
+                if (facts != null) facts.markShortCircuit(callId, AgentToolExecutionFacts.SHORT_CIRCUIT_UNDISCOVERED, getName());
+                return Mono.just(new ToolResultBlock(callId, getName(),
+                        java.util.List.of(TextBlock.builder().text("工具尚未发现、已被收回或定义已变化。请先 search_tools 重新搜索，"
+                                + "如有前置技能请 load_skill；写操作仍需重新确认。").build()), Map.of(), ToolResultState.ERROR));
+            }
+        }
+        String validation = ToolValidator.validateInput(JsonUtils.getJsonCodec().toJson(
+                param.getInput() == null ? Map.of() : param.getInput()), getParameters());
+        if (validation != null) return failure(param, "工具参数不符合 Schema: " + validation);
         return AgentToolBodyTracer.trace(this, param, () -> {
-            Map<String, Object> meta = context.map(ctx -> ctx.get(McpMeta.class))
+            Map<String, Object> meta = policy.forwardUserIdentity() ? context.map(ctx -> ctx.get(McpMeta.class))
                     .map(McpMeta::entries)
-                    .orElseGet(Map::of);
-            return Mono.defer(() -> client.callTool(getName(), param.getInput(), meta))
+                    .orElseGet(Map::of) : Map.of();
+            return Mono.defer(() -> client.callTool(remoteName, param.getInput(), meta))
+                    // callTool 只返回到本地；在转换为模型可见的 ToolResultBlock 前压缩。
+                    .map(raw -> DemoLogResultReducer.reduce(remoteName, raw))
                     .map(McpContentConverter::convertCallToolResult)
                     .map(result -> result.getState() == ToolResultState.RUNNING
                             ? result.withState(ToolResultState.SUCCESS) : result)
@@ -106,6 +147,14 @@ public class McpToolProxy extends McpTool {
                         return Mono.just(ToolResultBlock.error(CALL_FAILED_MESSAGE));
                     });
         });
+    }
+
+    private Mono<ToolResultBlock> failure(ToolCallParam param, String message) {
+        String id = param.getToolUseBlock() == null ? null : param.getToolUseBlock().getId();
+        AgentToolExecutionFacts facts = AgentToolExecutionFacts.from(param.getRuntimeContext());
+        if (facts != null) facts.markShortCircuit(id, AgentToolExecutionFacts.SHORT_CIRCUIT_PRE_EXECUTION, message);
+        return Mono.just(new ToolResultBlock(id, getName(), java.util.List.of(TextBlock.builder().text(message).build()),
+                Map.of(), ToolResultState.ERROR));
     }
 
     private boolean isMasked(RuntimeContext context) {

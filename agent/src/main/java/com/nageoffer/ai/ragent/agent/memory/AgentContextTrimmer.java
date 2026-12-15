@@ -257,7 +257,7 @@ public class AgentContextTrimmer {
     /**
      * 靠占位前缀识别已清理块，不依赖 metadata
      */
-    static boolean isEvicted(ToolResultBlock block) {
+    public static boolean isEvicted(ToolResultBlock block) {
         List<ContentBlock> output = block.getOutput();
         return output.size() == 1
                 && output.get(0) instanceof TextBlock text

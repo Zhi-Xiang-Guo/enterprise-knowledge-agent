@@ -95,7 +95,8 @@ public class ReActAgentProvider {
     private boolean matches(CachedAgent current, String persona, ResolvedCatalog catalog) {
         return current != null
                 && current.persona().equals(persona)
-                && current.activeAgent().catalog().fingerprint().equals(catalog.fingerprint());
+                // Catalog 对未变更内容返回同一快照；连接重建也会换快照，避免继续复用已关闭的客户端。
+                && current.activeAgent().catalog() == catalog;
     }
 
     private ReActAgent buildAgent(String persona, ResolvedCatalog catalog) {
@@ -117,7 +118,8 @@ public class ReActAgentProvider {
         // 追踪包在最外层：span 要盖住记忆与压缩才量得到耗时
         otelTracingMiddleware.ifAvailable(builder::middleware);
         traceEnrichmentMiddleware.ifAvailable(builder::middleware);
-        return builder
+        var discovery = toolCatalog.discoveryMiddleware(catalog);
+        builder
                 // 外层先执行：记忆块插在人设与会话之间，压缩的 offset 比对自然吸收它
                 .middleware(userMemoryMiddleware)
                 .middleware(contextCompactionMiddleware)
@@ -126,8 +128,9 @@ public class ReActAgentProvider {
                 // 手册被压缩带走后遮蔽跟着复位，工具与手册同进同出
                 .middleware(skillMaskingMiddleware)
                 // 最内层：批起止贴着真实执行，不随追踪开关变形
-                .middleware(toolBatchMiddleware)
-                .build();
+                .middleware(toolBatchMiddleware);
+        if (discovery != null) builder.middleware(discovery);
+        return builder.build();
     }
 
     private String resolvePersona(Map<String, String> prompts) {

@@ -21,6 +21,7 @@ import com.nageoffer.ai.ragent.agent.memory.AgentMemoryFlusher;
 import com.nageoffer.ai.ragent.agent.memory.AgentMemoryProperties;
 import com.nageoffer.ai.ragent.agent.skill.AgentSkillMaskingMiddleware;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolCatalog;
+import com.nageoffer.ai.ragent.agent.tool.AgentToolSearchProperties;
 import com.nageoffer.ai.ragent.agent.tool.AgentMcpClients;
 import com.nageoffer.ai.ragent.agent.tool.AgentMcpClients.RemoteTool;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolExecutionFacts;
@@ -123,6 +124,9 @@ class AgentToolBodyTracerCoverageTest {
     @Test
     void shouldTraceEveryToolRegisteredInProductionToolkit() {
         Toolkit toolkit = productionToolkit();
+        ctx.put(com.nageoffer.ai.ragent.agent.tool.AgentToolDiscoveryMiddleware.ALLOWED_ATTRIBUTE,
+                toolkit.getTool("load_skill").callAsync(ToolCallParam.builder().input(Map.of("skill_code", "leave")).build()).block()
+                        .getMetadata().get(com.nageoffer.ai.ragent.agent.tool.ToolSearchTool.DISCOVERED_METADATA_KEY));
         assertThat(toolkit.getToolNames()).hasSizeGreaterThanOrEqualTo(4);
 
         for (String toolName : toolkit.getToolNames()) {
@@ -193,12 +197,15 @@ class AgentToolBodyTracerCoverageTest {
         AgentMcpClients mcpClients = mock(AgentMcpClients.class);
         RemoteTool leaveTool = executor();
         when(mcpClients.get("leave_submit")).thenReturn(leaveTool);
+        when(mcpClients.isCurrent(leaveTool)).thenReturn(true);
         Map<String, String> prompts = Map.of(
                 AgentPromptSlot.KNOWLEDGE_TOOL_DESCRIPTION.name(), "知识库工具描述",
                 AgentPromptSlot.AGENT_MEMORY_TOOL_DESCRIPTION.name(), "记忆工具描述");
         AgentSkillRegistry skillRegistry = mock(AgentSkillRegistry.class);
         when(skillRegistry.listEnabled()).thenReturn(List.of(
                 new AgentSkill("leave", "请假", "请假办理步骤", "手册正文", List.of("leave_submit"))));
+        AgentSkill leaveSkill = skillRegistry.listEnabled().get(0);
+        when(skillRegistry.findByCode("leave")).thenReturn(leaveSkill);
         AgentMemoryProperties memoryProperties = new AgentMemoryProperties();
         memoryProperties.setLongTermEnabled(true);
 
@@ -208,7 +215,7 @@ class AgentToolBodyTracerCoverageTest {
                 mcpClients,
                 memoryProperties,
                 mock(AgentMemoryFlusher.class),
-                skillRegistry);
+                skillRegistry, new AgentToolSearchProperties());
         return catalog.buildToolkit(catalog.resolve(prompts));
     }
 

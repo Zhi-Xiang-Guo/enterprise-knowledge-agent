@@ -1,0 +1,85 @@
+@startuml
+!theme plain
+title ragent：两次模型请求之间，本地执行 MCP 查询与结果压缩
+hide footbox
+autonumber
+actor 用户
+box "ragent Agent Runtime（本地 Java 进程）" #EEF6FF
+participant "ReActAgent / Toolkit" as Runtime
+participant "模型适配器\nOpenAIChatModel" as Model
+participant "McpToolProxy" as Proxy
+participant "MCP Client" as Client
+participant "DemoLogResultReducer" as Reducer
+participant "McpContentConverter" as Converter
+end box
+participant "MCP Server\nDemoLogQueryMcpExecutor" as Server
+participant "远端 LLM 服务\n模型 HTTP API" as LLM #FFE6CC
+
+note over Runtime, LLM
+示例假设日志工具已经发现并披露。
+若需 search_tools，会有额外模型轮次；这里展开一次查日志的核心流程。
+end note
+
+== 第一次 LLM 调用：模型决定查日志 ==
+用户 -> Runtime : 分析模拟支付日志中的异常
+Runtime -> Model : reasoning：messages + 已披露的 tools
+Model -> LLM : HTTP 模型请求 #1\n用户问题 + 历史 + 工具定义
+activate LLM
+LLM --> Model : assistant tool_call\nname=log_demo__demo_query_logs, arguments={}
+deactivate LLM
+Model --> Runtime : 模型生成的工具调用指令
+note over Runtime, Model
+模型返回调用指令，由 Runtime 执行工具。
+此时还没有查到日志。
+end note
+
+== 本地工具阶段：这里不调用 LLM ==
+Runtime -> Proxy : callAsync(param)
+Proxy -> Proxy : 权限 / 发现版本 / 技能 / 参数校验
+Proxy -> Client : callTool("demo_query_logs", input, meta)
+Client -> Server : HTTP MCP tools/call（不是模型 API）
+Server -> Server : 生成模拟日志\n按完整行组页，默认 <= 3000 字符
+Server --> Client : CallToolResult(content.text = 原始 JSON)
+Client --> Proxy : raw：2966 字符 / 16 行
+note over Proxy, Reducer
+原文此时只返回到了本地 Java 内存，尚未发给 LLM。
+这里就是接入压缩逻辑的位置。
+end note
+Proxy -> Reducer : reduce(remoteName, raw)
+alt 已知 demo 契约且压缩后更短
+  Reducer -> Reducer : 提取共同 service_name / trace_id\n对象列表 -> columns + rows\n保留日志值、分页、错误标志与元数据
+  Reducer --> Proxy : reduced：1417 字符 / 16 行
+else 未知格式、错误、多模态或不更短
+  Reducer --> Proxy : 原结果不变
+end
+Proxy -> Converter : convertCallToolResult(reduced)
+Converter --> Proxy : ToolResultBlock
+Proxy --> Runtime : 工具执行结果
+Runtime -> Runtime : 记录工具调用及其结果\n按 tool_call_id 关联
+
+== 第二次 LLM 调用：模型读取压缩后的结果 ==
+Runtime -> Model : 下一轮 reasoning：更新后的 messages + tools
+Model -> LLM : HTTP 模型请求 #2\n历史 + assistant tool_call\n+ role=tool（压缩后的正文）
+activate LLM
+note right of LLM
+到这一步，日志结果才真正发送给模型。
+匹配 demo 策略时发送 1417 字符的正文，
+不是原始 2966 字符正文。
+完整请求还包括历史和工具定义等。
+end note
+LLM --> Model : 分析结论，或新的 tool_call（如翻页）
+deactivate LLM
+Model --> Runtime : 模型响应
+alt 已得到最终回答
+  Runtime --> 用户 : 分析结论
+else 模型仍需工具数据
+  Runtime -> Runtime : 重复工具阶段和下一轮模型请求
+end
+
+note over Runtime, LLM
+正常 Agent 使用 ReActAgentProvider 的 .model(agentChatModel) 接入模型适配器。
+实测默认页：2966 -> 1417 字符，减少 52.23%，数据可无损还原。
+一键 demo 只验证中间的真实 HTTP MCP + Proxy 阶段，未执行两次 LLM 调用。
+字符数不是 token 实测，也未减少 Server -> Client 的网络流量。
+end note
+@enduml

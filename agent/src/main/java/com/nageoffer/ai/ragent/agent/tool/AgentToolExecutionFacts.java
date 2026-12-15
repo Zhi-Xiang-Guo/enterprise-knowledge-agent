@@ -47,6 +47,7 @@ public final class AgentToolExecutionFacts {
      * 短路原因：我方技能遮蔽，提示文案是固定的，detail 不另记
      */
     public static final String SHORT_CIRCUIT_MASKED = "masked";
+    public static final String SHORT_CIRCUIT_UNDISCOVERED = "undiscovered";
 
     /**
      * 短路原因：框架在进入工具体之前就否了，事件里拿不到具体原因，不细分

@@ -43,11 +43,17 @@ agent:
   mcp:
     servers:
       - name: default
+        forward-user-identity: true
         url: http://localhost:9099
   chat:
     provider: deepseek
     model: deepseek-flash
     reasoning-effort: max
+  tool-search:
+    enabled: true
+    max-results: 5
+    max-visible-tools: 8
+    max-schema-tokens: 8000
   max-iters: 10
   max-retries: 1
   sse-timeout-ms: 900000
@@ -206,6 +212,13 @@ rag:
 
 ai:
   providers:
+    gateway:
+      url: ${GATEWAY_BASE_URL:http://localhost:8080}
+      api-key: ${GATEWAY_LLM_API_KEY:}
+      endpoints:
+        chat: /v1/chat/completions
+        embedding: /v1/embeddings
+        rerank: /v1/rerank
     ollama:
       url: http://localhost:11434
       endpoints:

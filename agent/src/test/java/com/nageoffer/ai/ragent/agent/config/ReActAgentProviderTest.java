@@ -26,6 +26,7 @@ import com.nageoffer.ai.ragent.agent.skill.AgentSkillMaskingMiddleware;
 import com.nageoffer.ai.ragent.agent.state.PgAgentStateStore;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolBatchMiddleware;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolCatalog;
+import com.nageoffer.ai.ragent.agent.tool.AgentToolSearchProperties;
 import com.nageoffer.ai.ragent.agent.tool.KnowledgeSearchTool;
 import com.nageoffer.ai.ragent.rag.core.intent.IntentNode;
 import com.nageoffer.ai.ragent.rag.core.intent.IntentNodeRegistry;
@@ -110,7 +111,7 @@ class ReActAgentProviderTest {
                 mcpClients,
                 new AgentMemoryProperties(),
                 mock(AgentMemoryFlusher.class),
-                mock(AgentSkillRegistry.class)));
+                mock(AgentSkillRegistry.class), new AgentToolSearchProperties()));
         agentProperties = new AgentProperties();
         model = mock(OpenAIChatModel.class);
         when(model.getModelName()).thenReturn("recovery-test");
@@ -253,6 +254,16 @@ class ReActAgentProviderTest {
         assertThat(second.agent()).isSameAs(first.agent());
         assertThat(second.catalog()).isSameAs(first.catalog());
         verify(toolCatalog, times(1)).buildToolkit(any(AgentToolCatalog.ResolvedCatalog.class));
+    }
+
+    @Test
+    void reconnectWithIdenticalSchemaReplacesClosedClientWithoutChangingDefinitionVersion() {
+        var first = provider.getAgent();
+        RemoteTool replacement = executor("sales_query");
+        when(mcpClients.get("sales_query")).thenReturn(replacement);
+        var second = provider.getAgent();
+        assertThat(second.agent()).isNotSameAs(first.agent());
+        assertThat(second.catalog().fingerprint()).isEqualTo(first.catalog().fingerprint());
     }
 
     @Test

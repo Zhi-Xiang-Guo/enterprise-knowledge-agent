@@ -1,0 +1,202 @@
+name: ragent-local
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ragent-postgres
+    environment:
+      POSTGRES_DB: ragent
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./resources/database/schema_pg.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+      - ./resources/database/init_data_pg.sql:/docker-entrypoint-initdb.d/20-data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ragent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  rustfs:
+    image: rustfs/rustfs:1.0.0-alpha.72
+    container_name: ragent-rustfs
+    command:
+      - "--address"
+      - ":9000"
+      - "--console-enable"
+      - "--access-key"
+      - "rustfsadmin"
+      - "--secret-key"
+      - "rustfsadmin"
+      - "/data"
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - rustfs-data:/data
+    restart: unless-stopped
+
+  rmqnamesrv:
+    image: apache/rocketmq:5.2.0
+    platform: linux/amd64
+    container_name: ragent-rmqnamesrv
+    environment:
+      JAVA_OPT_EXT: "-Xms128m -Xmx256m"
+    command: sh mqnamesrv
+    ports:
+      - "127.0.0.1:9876:9876"
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q 'The Name Server boot success' /home/rocketmq/logs/rocketmqlogs/namesrv.log || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  rmqbroker:
+    image: apache/rocketmq:5.2.0
+    platform: linux/amd64
+    container_name: ragent-rmqbroker
+    environment:
+      NAMESRV_ADDR: rmqnamesrv:9876
+      JAVA_OPT_EXT: "-Xms256m -Xmx384m"
+    depends_on:
+      rmqnamesrv:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        cat > /home/rocketmq/rocketmq-5.2.0/conf/broker.conf <<'EOF'
+        brokerClusterName = DefaultCluster
+        brokerName = broker-a
+        brokerId = 0
+        deleteWhen = 04
+        fileReservedTime = 48
+        brokerRole = ASYNC_MASTER
+        flushDiskType = ASYNC_FLUSH
+        brokerIP1 = rmqbroker
+        timerMaxDelaySec = 31622400
+        EOF
+        sh mqbroker --enable-proxy -c /home/rocketmq/rocketmq-5.2.0/conf/broker.conf
+    ports:
+      - "127.0.0.1:10912:10912"
+      - "127.0.0.1:10911:10911"
+      - "127.0.0.1:10909:10909"
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:8082:8082"
+    restart: unless-stopped
+
+  dashboard:
+    image: apacherocketmq/rocketmq-dashboard:2.1.0
+    platform: linux/amd64
+    container_name: ragent-rocketmq-dashboard
+    network_mode: service:rmqbroker
+    environment:
+      JAVA_OPTS: >-
+        -Xms128m -Xmx256m
+        -XX:MaxMetaspaceSize=192m
+        -Drocketmq.config.enableDashBoardCollect=false
+        -Drocketmq.namesrv.addr=rmqnamesrv:9876
+        -Dserver.port=8082
+    depends_on:
+      rmqbroker:
+        condition: service_started
+    restart: unless-stopped
+
+  mcp-server:
+    build:
+      context: .
+      target: mcp-server
+    image: ragent-mcp-server:local
+    container_name: ragent-mcp-server
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
+      YDC_API_KEY: ${YDC_API_KEY:-}
+      SPRING_APPLICATION_JSON: >-
+        {"server":{"address":"0.0.0.0","port":9099},"ragent":{"bit":{"datasource":{"url":"jdbc:postgresql://postgres:5432/ragent_bit?client_encoding=UTF8","username":"postgres","password":"postgres"}}}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9099:9099"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/9099'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      target: backend
+    image: ragent-backend:local
+    container_name: ragent-backend
+    environment:
+      JAVA_TOOL_OPTIONS: -Xms256m -Xmx768m
+      SPRING_PROFILES_INCLUDE: mcp-public
+      MCP_DEFAULT_URL: http://mcp-server:9099
+      GITHUB_MCP_ENABLED: ${GITHUB_MCP_ENABLED:-false}
+      GITHUB_MCP_TOKEN: ${GITHUB_MCP_TOKEN:-}
+      GATEWAY_LLM_API_KEY: ${GATEWAY_LLM_API_KEY:-}
+      GATEWAY_BASE_URL: ${GATEWAY_BASE_URL:-http://localhost:8080}
+      BAILIAN_API_KEY: ${BAILIAN_API_KEY:-}
+      AIHUBMIX_API_KEY: ${AIHUBMIX_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      MINERU_API_KEY: ${MINERU_API_KEY:-}
+      SPRING_APPLICATION_JSON: >-
+        {"server":{"address":"0.0.0.0","port":9090},"spring":{"datasource":{"url":"jdbc:postgresql://postgres:5432/ragent?client_encoding=UTF8","username":"postgres","password":"postgres"},"data":{"redis":{"host":"local-redis","port":6379,"password":""}},"redis":{"redisson":{"config":"singleServerConfig:\n  address: redis://local-redis:6379\n"}}},"rag":{"storage":{"s3":{"endpoint":"http://rustfs:9000","public-url":"http://127.0.0.1:9000"}}},"rocketmq":{"name-server":"rmqnamesrv:9876"}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+      rmqbroker:
+        condition: service_started
+      mcp-server:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - default
+      - redis-shared
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/9090'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    image: ragent-frontend:local
+    container_name: ragent-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  rustfs-data:
+
+networks:
+  redis-shared:
+    external: true
+    name: redis-local_default

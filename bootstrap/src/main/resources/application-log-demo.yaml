@@ -1,0 +1,20 @@
+# 可选：SPRING_PROFILES_INCLUDE=log-demo，将模拟工具接入正常 Agent。
+# Spring profile 的列表会整体覆盖；如同时使用 mcp-public，需手动合并 servers。
+agent:
+  mcp:
+    servers:
+      - name: default
+        forward-user-identity: true
+        url: ${MCP_DEFAULT_URL:http://localhost:9099}
+        exclude-tools: [demo_query_logs]
+      - name: log_demo
+        url: ${MCP_DEFAULT_URL:http://localhost:9099}
+        auto-discover: true
+        read-only: true
+        include-tools: [demo_query_logs]
+        tools:
+          demo_query_logs:
+            display-name: 模拟支付日志查询
+            domain: 日志排查
+            aliases: [查日志, 支付异常, 本地压缩演示]
+            tags: [日志, trace, ERROR]

@@ -45,6 +45,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 主 Agent 工具目录：固定注册 search_knowledge，并按意图树配置挂载当前可用的 MCP 工具
@@ -59,7 +60,7 @@ public class AgentToolCatalog {
      * Toolkit 按名注册会覆盖，这几个名字不许 MCP 工具占用
      */
     private static final Set<String> RESERVED_TOOL_NAMES = Set.of(
-            KnowledgeSearchTool.TOOL_NAME, MemoryFlushTool.TOOL_NAME, SkillLoadTool.TOOL_NAME);
+            KnowledgeSearchTool.TOOL_NAME, MemoryFlushTool.TOOL_NAME, SkillLoadTool.TOOL_NAME, ToolSearchTool.TOOL_NAME);
 
     private final KnowledgeSearchFacade knowledgeSearchFacade;
     private final IntentNodeRegistry intentNodeRegistry;
@@ -67,16 +68,29 @@ public class AgentToolCatalog {
     private final AgentMemoryProperties memoryProperties;
     private final AgentMemoryFlusher memoryFlusher;
     private final AgentSkillRegistry skillRegistry;
+    private final AgentToolSearchProperties searchProperties;
+    private volatile ResolvedCatalog cachedCatalog;
 
     /**
      * 解析当前可用工具并生成快照，同一请求内指纹与 Toolkit 都从此快照派生
      *
      * @param prompts 本轮提示词快照，由调用方一次读出
      */
-    public ResolvedCatalog resolve(Map<String, String> prompts) {
+    public synchronized ResolvedCatalog resolve(Map<String, String> prompts) {
         McpResolution mcp = resolveMcpTools();
-        return new ResolvedCatalog(resolveKnowledgeToolDescription(prompts), resolveMemoryToolDescription(prompts),
-                mcp.bindings, mcp.unavailableToolIds, skillRegistry.listEnabled());
+        String knowledge = resolveKnowledgeToolDescription(prompts);
+        String memory = resolveMemoryToolDescription(prompts);
+        List<AgentSkill> skills = skillRegistry.listEnabled();
+        var settings = searchProperties.snapshot();
+        var fingerprint = new ToolCatalogFingerprint(knowledge, memory,
+                mcp.bindings.stream().map(McpToolBinding::fingerprint).toList(), mcp.unavailableToolIds,
+                !skills.isEmpty(), Map.copyOf(mcp.keywords), Map.copyOf(mcp.groups), settings);
+        if (cachedCatalog != null && cachedCatalog.fingerprint().equals(fingerprint)
+                && cachedCatalog.bindings.equals(mcp.bindings)) return cachedCatalog;
+        // 所有派生物完成后原子发布；未变更时不再解析 Schema 或建立索引。
+        cachedCatalog = new ResolvedCatalog(knowledge, memory, mcp.bindings, mcp.unavailableToolIds,
+                skills, mcp.keywords, mcp.groups, settings);
+        return cachedCatalog;
     }
 
     /**
@@ -93,13 +107,24 @@ public class AgentToolCatalog {
             log.warn("AGENT_MEMORY_TOOL_DESCRIPTION 提示词为空, 本次不挂载 {}", MemoryFlushTool.TOOL_NAME);
         }
         if (catalog.hasSkills) {
-            toolkit.registerAgentTool(new SkillLoadTool(skillRegistry));
+            toolkit.registerAgentTool(new SkillLoadTool(skillRegistry, catalog.searchService));
         }
-        catalog.bindings.forEach(binding -> toolkit.registerAgentTool(new McpToolProxy(binding)));
+        if (catalog.searchSettings.enabled() && !catalog.bindings.isEmpty()) {
+            toolkit.registerAgentTool(new ToolSearchTool(catalog.searchService, skillRegistry, catalog.searchSettings.maxResults()));
+        }
+        catalog.bindings.forEach(binding -> toolkit.registerAgentTool(new McpToolProxy(binding,
+                catalog.searchService.entries().get(binding.toolId()).version(),
+                () -> mcpClients.isCurrent(binding.remote()))));
         // 只在构建实例时记，不随每次 resolve 刷日志
         catalog.unavailableToolIds.forEach(toolId ->
                 log.warn("意图树配置的 MCP 工具未挂载: 服务端未发现或与内置工具重名, toolId: {}", toolId));
         return toolkit;
+    }
+
+    public AgentToolDiscoveryMiddleware discoveryMiddleware(ResolvedCatalog catalog) {
+        // 开关只控制 Schema 延迟披露；访问控制与确认版本校验始终挂载。
+        return new AgentToolDiscoveryMiddleware(catalog.searchService, skillRegistry,
+                catalog.searchSettings.maxVisibleTools(), catalog.searchSettings.maxSchemaTokens(), catalog.searchSettings.enabled());
     }
 
     /**
@@ -130,27 +155,74 @@ public class AgentToolCatalog {
 
     /**
      * 意图树配置与 AgentScope 发现的工具取交集，无工具或与内置工具重名的记入 unavailableToolIds
-     * 一个工具只有一个节点（管理端与唯一索引共同保证），两处排序都为了指纹稳定
+     * 两处排序都为了指纹稳定，只排组内不够：分组序取决于各组最小的节点 id
      */
     private McpResolution resolveMcpTools() {
+        AgentMcpClients.Snapshot remoteSnapshot = mcpClients.snapshot();
+        Map<String, List<IntentNode>> nodesByToolId = intentNodeRegistry.listMcpToolNodes().stream()
+                .sorted(Comparator.comparing(IntentNode::getId))
+                .collect(Collectors.groupingBy(
+                        node -> node.getMcpToolId().trim(),
+                        LinkedHashMap::new,
+                        Collectors.toList()));
+
         List<McpToolBinding> bindings = new ArrayList<>();
+        Map<String, String> keywords = new LinkedHashMap<>();
+        Map<String, List<String>> groups = new LinkedHashMap<>();
         List<String> unavailableToolIds = new ArrayList<>();
-        for (IntentNode node : intentNodeRegistry.listMcpToolNodes()) {
-            String toolId = node.getMcpToolId().trim();
-            RemoteTool remote = mcpClients.get(toolId);
+        nodesByToolId.forEach((toolId, nodes) -> {
+            RemoteTool remote = remoteSnapshot == null ? mcpClients.get(toolId) : remoteSnapshot.get(toolId);
             if (remote == null || RESERVED_TOOL_NAMES.contains(toolId)) {
                 unavailableToolIds.add(toolId);
-                continue;
+                return;
             }
-            String displayName = StrUtil.isNotBlank(node.getName()) ? node.getName() : toolId;
-            bindings.add(McpToolBinding.of(toolId, displayName, node.getDescription(), node.isRequireConfirm(), remote));
+            bindings.add(toBinding(toolId, nodes, remote));
+            keywords.put(toolId, nodes.stream().map(node -> String.join(" ",
+                    StrUtil.emptyIfNull(node.getName()), StrUtil.emptyIfNull(node.getFullPath()),
+                    String.join(" ", node.getExamples() == null ? List.of() : node.getExamples())))
+                    .collect(Collectors.joining("\n")));
+            groups.put(toolId, resolveGroups(nodes, remote.client().getName()));
+        });
+        if (remoteSnapshot != null) {
+            Set<RemoteTool> configured = bindings.stream().map(McpToolBinding::remote).collect(Collectors.toSet());
+            remoteSnapshot.tools().forEach((id, remote) -> {
+                if (!remote.autoDiscover() || configured.contains(remote)) return;
+                var metadata = remote.metadata();
+                String name = StrUtil.blankToDefault(metadata.displayName(), remote.definition().name());
+                bindings.add(McpToolBinding.of(id, name, metadata.description(), false, remote));
+                keywords.put(id, String.join(" ", metadata.aliases()) + " " + String.join(" ", metadata.tags()));
+                groups.put(id, List.of(StrUtil.blankToDefault(metadata.domain(), remote.client().getName())));
+            });
         }
         bindings.sort(Comparator.comparing(McpToolBinding::toolId));
         unavailableToolIds.sort(Comparator.naturalOrder());
-        return new McpResolution(bindings, unavailableToolIds);
+        return new McpResolution(bindings, unavailableToolIds, keywords, groups);
     }
 
-    private record McpResolution(List<McpToolBinding> bindings, List<String> unavailableToolIds) {
+    private List<String> resolveGroups(List<IntentNode> nodes, String fallback) {
+        List<String> result = nodes.stream().map(IntentNode::getFullPath).filter(StrUtil::isNotBlank)
+                .map(path -> path.split("[>/]", 2)[0].trim()).filter(StrUtil::isNotBlank).distinct().sorted().toList();
+        return result.isEmpty() ? List.of(fallback) : result;
+    }
+
+    private McpToolBinding toBinding(String toolId, List<IntentNode> nodes, RemoteTool remote) {
+        String displayName = nodes.stream()
+                .map(IntentNode::getName)
+                .filter(StrUtil::isNotBlank)
+                .findFirst()
+                .orElse(toolId);
+        String description = nodes.stream()
+                .map(IntentNode::getDescription)
+                .filter(StrUtil::isNotBlank)
+                .distinct()
+                .collect(Collectors.joining("\n"));
+        // 同一工具挂在多个意图下，任一节点勾选即需确认
+        boolean confirmConfigured = nodes.stream().anyMatch(IntentNode::isRequireConfirm);
+        return McpToolBinding.of(toolId, displayName, description, confirmConfigured, remote);
+    }
+
+    private record McpResolution(List<McpToolBinding> bindings, List<String> unavailableToolIds,
+                                 Map<String, String> keywords, Map<String, List<String>> groups) {
     }
 
     /**
@@ -172,7 +244,8 @@ public class AgentToolCatalog {
                                         boolean confirmConfigured, RemoteTool remote) {
             Tool definition = remote.definition();
             ToolAnnotations annotations = definition.annotations();
-            Boolean readOnlyHint = annotations == null ? null : annotations.readOnlyHint();
+            Boolean readOnlyHint = remote.metadata().readOnly() != null ? remote.metadata().readOnly()
+                    : annotations == null ? null : annotations.readOnlyHint();
             String effectiveDescription = StrUtil.isNotBlank(description)
                     ? description
                     : StrUtil.emptyIfNull(definition.description());
@@ -184,7 +257,9 @@ public class AgentToolCatalog {
         }
 
         public McpToolFingerprint fingerprint() {
-            return new McpToolFingerprint(toolId, displayName, description, inputSchema, readOnly, needsConfirm);
+            return new McpToolFingerprint(toolId, displayName, description, inputSchema, readOnly, needsConfirm,
+                    remote.client().getName(), remote.definition().name(), remote.definition().outputSchema(),
+                    remote.metadata(), remote.policy());
         }
 
     }
@@ -195,6 +270,8 @@ public class AgentToolCatalog {
     public static final class ResolvedCatalog {
 
         private final String knowledgeToolDescription;
+        private final AgentToolSearchService searchService;
+        private final AgentToolSearchProperties.Settings searchSettings;
 
         /**
          * null 表示本次不挂载记忆整理工具
@@ -219,6 +296,25 @@ public class AgentToolCatalog {
                 List<McpToolBinding> bindings,
                 List<String> unavailableToolIds,
                 List<AgentSkill> skills) {
+            this(knowledgeToolDescription, memoryToolDescription, bindings, unavailableToolIds, skills,
+                    Map.of(), Map.of(), new AgentToolSearchProperties().snapshot());
+        }
+
+        public ResolvedCatalog(String knowledgeToolDescription, String memoryToolDescription,
+                               List<McpToolBinding> bindings, List<String> unavailableToolIds,
+                               List<AgentSkill> skills, Map<String, String> keywords,
+                               AgentToolSearchProperties.Settings searchSettings) {
+            this(knowledgeToolDescription, memoryToolDescription, bindings, unavailableToolIds, skills,
+                    keywords, Map.of(), searchSettings);
+        }
+
+        public ResolvedCatalog(String knowledgeToolDescription, String memoryToolDescription,
+                               List<McpToolBinding> bindings, List<String> unavailableToolIds,
+                               List<AgentSkill> skills, Map<String, String> keywords,
+                               Map<String, List<String>> groups,
+                               AgentToolSearchProperties.Settings searchSettings) {
+            this.searchSettings = searchSettings;
+            this.searchService = new AgentToolSearchService(bindings, keywords, groups);
             this.knowledgeToolDescription = knowledgeToolDescription;
             this.memoryToolDescription = memoryToolDescription;
             this.bindings = List.copyOf(bindings);
@@ -227,6 +323,9 @@ public class AgentToolCatalog {
 
             Map<String, String> names = new LinkedHashMap<>();
             names.put(KnowledgeSearchTool.TOOL_NAME, KnowledgeSearchTool.DISPLAY_NAME);
+            if (searchSettings.enabled() && !bindings.isEmpty()) {
+                names.put(ToolSearchTool.TOOL_NAME, ToolSearchTool.DISPLAY_NAME);
+            }
             if (memoryToolDescription != null) {
                 names.put(MemoryFlushTool.TOOL_NAME, MemoryFlushTool.DISPLAY_NAME);
             }
@@ -242,7 +341,7 @@ public class AgentToolCatalog {
             this.fieldLabels = Collections.unmodifiableMap(labels);
             this.fingerprint = new ToolCatalogFingerprint(knowledgeToolDescription, memoryToolDescription,
                     this.bindings.stream().map(McpToolBinding::fingerprint).toList(),
-                    this.unavailableToolIds, hasSkills);
+                    this.unavailableToolIds, hasSkills, Map.copyOf(keywords), Map.copyOf(groups), searchSettings);
         }
 
         public ToolCatalogFingerprint fingerprint() {
@@ -291,7 +390,8 @@ public class AgentToolCatalog {
             String memoryToolDescription,
             List<McpToolFingerprint> mcpTools,
             List<String> unavailableToolIds,
-            boolean hasSkills) {
+            boolean hasSkills, Map<String, String> searchKeywords, Map<String, List<String>> searchGroups,
+            AgentToolSearchProperties.Settings searchSettings) {
 
         public ToolCatalogFingerprint {
             mcpTools = List.copyOf(mcpTools);
@@ -305,6 +405,7 @@ public class AgentToolCatalog {
             String description,
             Map<String, Object> inputSchema,
             boolean readOnly,
-            boolean needsConfirm) {
+            boolean needsConfirm, String serverName, String remoteName, Map<String, Object> outputSchema,
+            ToolSearchMetadata searchMetadata, ToolAccessPolicy policy) {
     }
 }

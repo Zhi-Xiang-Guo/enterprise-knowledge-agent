@@ -18,6 +18,8 @@
 package com.nageoffer.ai.ragent.agent.skill;
 
 import com.nageoffer.ai.ragent.agent.config.ConditionalOnAgentEngine;
+import com.nageoffer.ai.ragent.agent.memory.AgentContextTrimmer;
+import io.agentscope.core.message.ToolResultState;
 import com.nageoffer.ai.ragent.rag.core.skill.AgentSkill;
 import com.nageoffer.ai.ragent.rag.core.skill.AgentSkillRegistry;
 import io.agentscope.core.agent.Agent;
@@ -78,8 +80,8 @@ public class AgentSkillMaskingMiddleware implements MiddlewareBase {
         try {
             masked = maskedTools(input.messages());
         } catch (Exception e) {
-            log.warn("技能遮蔽计算异常, 本轮按全量工具推理", e);
-            return next.apply(input);
+            log.error("技能遮蔽计算异常, 停止本轮以免绕过前置条件", e);
+            return Flux.error(e);
         }
         if (runtimeContext != null) {
             runtimeContext.put(MASKED_TOOLS_ATTRIBUTE, masked);
@@ -119,7 +121,10 @@ public class AgentSkillMaskingMiddleware implements MiddlewareBase {
         Set<String> loaded = new HashSet<>();
         for (Msg msg : messages) {
             for (ToolResultBlock result : msg.getContentBlocks(ToolResultBlock.class)) {
-                if (result.getMetadata().get(SkillLoadTool.LOADED_SKILL_METADATA_KEY) instanceof String code) {
+                if (SkillLoadTool.TOOL_NAME.equals(result.getName())
+                        && result.getState() == ToolResultState.SUCCESS
+                        && !AgentContextTrimmer.isEvicted(result)
+                        && result.getMetadata().get(SkillLoadTool.LOADED_SKILL_METADATA_KEY) instanceof String code) {
                     loaded.add(code);
                 }
             }

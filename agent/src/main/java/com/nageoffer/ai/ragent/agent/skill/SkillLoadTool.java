@@ -18,6 +18,8 @@
 package com.nageoffer.ai.ragent.agent.skill;
 
 import cn.hutool.core.util.StrUtil;
+import com.nageoffer.ai.ragent.agent.tool.AgentToolSearchService;
+import com.nageoffer.ai.ragent.agent.tool.ToolSearchTool;
 import com.nageoffer.ai.ragent.agent.trace.AgentToolBodyTracer;
 import com.nageoffer.ai.ragent.rag.core.skill.AgentSkill;
 import com.nageoffer.ai.ragent.rag.core.skill.AgentSkillRegistry;
@@ -61,6 +63,11 @@ public class SkillLoadTool implements AgentTool {
             可用技能：""";
 
     private final AgentSkillRegistry skillRegistry;
+    private final AgentToolSearchService searchService;
+
+    public SkillLoadTool(AgentSkillRegistry skillRegistry) {
+        this(skillRegistry, null);
+    }
 
     @Override
     public String getName() {
@@ -126,8 +133,10 @@ public class SkillLoadTool implements AgentTool {
     private ToolResultBlock success(String toolCallId, AgentSkill skill) {
         String text = "已加载技能「" + skill.name() + "」。以下是这类任务的处理手册，接下来按它执行：\n\n"
                 + StrUtil.emptyIfNull(skill.content());
-        return block(toolCallId, text,
-                Map.of(LOADED_SKILL_METADATA_KEY, skill.skillCode()), ToolResultState.SUCCESS);
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put(LOADED_SKILL_METADATA_KEY, skill.skillCode());
+        if (searchService != null) metadata.putAll(ToolSearchTool.discoveryMetadata(searchService.versions(skill.toolIds())));
+        return block(toolCallId, text, metadata, ToolResultState.SUCCESS);
     }
 
     private ToolResultBlock failure(String toolCallId, String text) {

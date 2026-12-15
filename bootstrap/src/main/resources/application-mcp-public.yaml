@@ -1,0 +1,58 @@
+# 公开仓库演示：SPRING_PROFILES_INCLUDE=mcp-public
+agent:
+  mcp:
+    refresh-seconds: 60
+    servers:
+      - name: default
+        forward-user-identity: true
+        url: ${MCP_DEFAULT_URL:http://localhost:9099}
+        exclude-tools: [get_repository, search_issues]
+      - name: github_public
+        url: ${MCP_DEFAULT_URL:http://localhost:9099}
+        auto-discover: true
+        read-only: true
+        include-tools: [get_repository, search_issues]
+        tools:
+          get_repository:
+            display-name: GitHub 公开仓库概况
+            domain: GitHub
+            aliases: [仓库概况, 项目介绍, github repository]
+            tags: [开源项目, stars, 语言]
+          search_issues:
+            display-name: GitHub 公开 Issue 搜索
+            domain: GitHub
+            aliases: [未解决缺陷, 开源仓库问题, github issues]
+            tags: [bug, issue, 工单, 缺陷]
+      - name: deepwiki
+        url: https://mcp.deepwiki.com/mcp
+        auto-discover: true
+        read-only: true
+        timeout-seconds: 60
+        include-tools: [read_wiki_structure, read_wiki_contents, ask_wiki_question]
+        tools:
+          read_wiki_structure:
+            display-name: 开源仓库文档目录
+            domain: 开源文档
+            aliases: [项目架构目录, 文档目录, DeepWiki]
+            read-only: true
+          read_wiki_contents:
+            display-name: 开源仓库文档内容
+            domain: 开源文档
+            aliases: [项目文档, 开源文档]
+            read-only: true
+          ask_wiki_question:
+            display-name: 开源仓库代码问答
+            domain: 开源文档
+            aliases: [源码问答, 架构解读]
+            read-only: true
+      # GitHub 官方 MCP：准备独立的只读 token 后启用，不能用公开适配器的验证冒充此服务已验收。
+      - name: github
+        enabled: ${GITHUB_MCP_ENABLED:false}
+        url: https://api.githubcopilot.com/mcp/
+        auto-discover: true
+        read-only: true
+        headers:
+          Authorization: Bearer ${GITHUB_MCP_TOKEN:}
+          X-MCP-Readonly: "true"
+          X-MCP-Toolsets: repos,issues
+        include-tools: [search_issues, search_repositories, get_file_contents]

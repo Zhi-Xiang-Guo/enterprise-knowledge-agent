@@ -53,6 +53,22 @@ class AgentToolCatalogTest {
             Map.of(AgentPromptSlot.KNOWLEDGE_TOOL_DESCRIPTION.name(), "当前 Agent 的知识库工具描述");
 
     @Test
+    void reusesIndexSnapshotUntilEffectiveDefinitionsChange() {
+        var nodes = mock(IntentNodeRegistry.class);
+        var clients = mock(AgentMcpClients.class);
+        when(nodes.listMcpToolNodes()).thenReturn(List.of(mcpNode("query", "查询", "描述", "query")));
+        var remote1 = executor("query", "v1");
+        when(clients.get("query")).thenReturn(remote1);
+        var catalog = new AgentToolCatalog(mock(KnowledgeSearchFacade.class), nodes, clients,
+                memoryProperties(false), mock(AgentMemoryFlusher.class), mock(AgentSkillRegistry.class), new AgentToolSearchProperties());
+        var first = catalog.resolve(KNOWLEDGE_ONLY);
+        assertThat(catalog.resolve(KNOWLEDGE_ONLY)).isSameAs(first);
+        var remote2 = executor("query", "v2", readOnlyHint(true));
+        when(clients.get("query")).thenReturn(remote2);
+        assertThat(catalog.resolve(KNOWLEDGE_ONLY)).isNotSameAs(first);
+    }
+
+    @Test
     void shouldRegisterKnowledgeAndIntentTreeConfiguredMcpToolsOnly() {
         IntentNodeRegistry intentNodeRegistry = mock(IntentNodeRegistry.class);
         AgentMcpClients mcpClients = mock(AgentMcpClients.class);
@@ -67,13 +83,13 @@ class AgentToolCatalogTest {
                 mcpClients,
                 memoryProperties(false),
                 mock(AgentMemoryFlusher.class),
-                mock(AgentSkillRegistry.class));
+                mock(AgentSkillRegistry.class), new AgentToolSearchProperties());
 
         AgentToolCatalog.ResolvedCatalog resolved = catalog.resolve(KNOWLEDGE_ONLY);
         Toolkit toolkit = catalog.buildToolkit(resolved);
 
         assertThat(toolkit.getToolNames())
-                .containsExactlyInAnyOrder(KnowledgeSearchTool.TOOL_NAME, "sales_query");
+                .containsExactlyInAnyOrder(KnowledgeSearchTool.TOOL_NAME, ToolSearchTool.TOOL_NAME, "sales_query");
         assertThat(toolkit.getTool(KnowledgeSearchTool.TOOL_NAME).getDescription())
                 .isEqualTo("当前 Agent 的知识库工具描述");
         assertThat(toolkit.getTool("sales_query").getDescription()).isEqualTo("查询实时销售数据");
@@ -310,7 +326,7 @@ class AgentToolCatalogTest {
                 mcpClients,
                 memoryProperties(false),
                 mock(AgentMemoryFlusher.class),
-                mock(AgentSkillRegistry.class));
+                mock(AgentSkillRegistry.class), new AgentToolSearchProperties());
     }
 
     /**
@@ -327,7 +343,7 @@ class AgentToolCatalogTest {
                 mcpClients,
                 memoryProperties(longTermEnabled),
                 mock(AgentMemoryFlusher.class),
-                mock(AgentSkillRegistry.class));
+                mock(AgentSkillRegistry.class), new AgentToolSearchProperties());
     }
 
     private Map<String, String> promptsWithMemory(String memorySlotContent) {

@@ -67,6 +67,10 @@ public enum ModelProvider {
      * ZenMux 聚合网关
      */
     ZENMUX("zenmux"),
+    /**
+     * Gateway OpenAI-compatible model router
+     */
+    GATEWAY("gateway"),
 
     /**
      * 空实现，用于测试或占位
