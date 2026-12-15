@@ -73,7 +73,9 @@ public class ThreadPoolExecutorConfig {
                 ThreadFactoryBuilder.create()
                         .setNamePrefix("rag_retrieval_executor_")
                         .build(),
-                new ThreadPoolExecutor.CallerRunsPolicy()
+                // 通道超时在提交后注册，CallerRuns 会让慢检索同步阻塞调用线程、绕过超时。
+                // 拒绝由多通道引擎按单通道降级处理，保持执行线程数量有界。
+                new ThreadPoolExecutor.AbortPolicy()
         );
         return TtlExecutors.getTtlExecutor(executor);
     }

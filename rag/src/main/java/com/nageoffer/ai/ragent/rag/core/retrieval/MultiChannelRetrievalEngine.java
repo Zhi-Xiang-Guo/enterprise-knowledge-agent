@@ -44,6 +44,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
@@ -148,19 +149,7 @@ public class MultiChannelRetrievalEngine {
 
         long channelTimeoutMs = searchProperties.getChannels().getTimeoutMs();
         List<CompletableFuture<SearchChannelResult>> futures = enabledChannels.stream()
-                .map(channel -> withTimeout(CompletableFuture.supplyAsync(
-                        () -> {
-                            long startTime = System.currentTimeMillis();
-                            try {
-                                log.info("执行检索通道：{}", channel.getName());
-                                return channel.search(context);
-                            } catch (Exception e) {
-                                log.error("检索通道 {} 执行失败", channel.getName(), e);
-                                return channel.emptyResult(System.currentTimeMillis() - startTime);
-                            }
-                        },
-                        ragRetrievalExecutor
-                ), channel, channelTimeoutMs))
+                .map(channel -> submitChannel(channel, context, channelTimeoutMs))
                 .toList();
 
         int successCount = 0;
@@ -196,6 +185,28 @@ public class MultiChannelRetrievalEngine {
                 enabledChannels.size(), successCount, failureCount, totalChunks);
 
         return results;
+    }
+
+    private CompletableFuture<SearchChannelResult> submitChannel(SearchChannel channel,
+                                                                 SearchContext context, long timeoutMs) {
+        long submittedAt = System.currentTimeMillis();
+        try {
+            return withTimeout(CompletableFuture.supplyAsync(() -> {
+                long startTime = System.currentTimeMillis();
+                try {
+                    log.info("执行检索通道：{}", channel.getName());
+                    return channel.search(context);
+                } catch (Exception e) {
+                    log.error("检索通道 {} 执行失败", channel.getName(), e);
+                    return channel.emptyResult(System.currentTimeMillis() - startTime);
+                }
+            }, ragRetrievalExecutor), channel, timeoutMs);
+        } catch (RejectedExecutionException e) {
+            // 提交失败发生在 Future 创建阶段，不能依靠 Future 的 exceptionally 捕获。
+            log.warn("检索通道 {} 提交被拒绝，按空结果降级", channel.getName());
+            return CompletableFuture.completedFuture(
+                    channel.emptyResult(System.currentTimeMillis() - submittedAt));
+        }
     }
 
     private List<RetrievedChunk> executePostProcessors(List<SearchChannelResult> results,
