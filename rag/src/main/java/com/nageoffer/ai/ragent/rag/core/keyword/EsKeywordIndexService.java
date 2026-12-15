@@ -202,6 +202,7 @@ public class EsKeywordIndexService implements KeywordIndexService {
                     .index(index)
                     .mappings(m -> m
                             .properties("content", p -> p.text(t -> t.analyzer(analyzer).searchAnalyzer(searchAnalyzer)))
+                            .properties("original_content", p -> p.text(t -> t.index(false)))
                             .properties("collection_name", p -> p.keyword(k -> k))
                             .properties("doc_id", p -> p.keyword(k -> k))
                             .properties("chunk_index", p -> p.integer(i -> i))));
@@ -216,14 +217,18 @@ public class EsKeywordIndexService implements KeywordIndexService {
         }
     }
 
-    private Map<String, Object> buildDocument(String collectionName, String docId, EmbeddedChunk chunk) {
-        String content = chunk.content() == null ? "" : chunk.content();
+    static Map<String, Object> buildDocument(String collectionName, String docId, EmbeddedChunk chunk) {
+        String indexText = chunk.chunk().keywordText();
+        String content = indexText;
         if (content.length() > MAX_CONTENT_LENGTH) {
             content = content.substring(0, MAX_CONTENT_LENGTH);
         }
 
         Map<String, Object> doc = new HashMap<>();
         doc.put("content", content);
+        if (!indexText.equals(chunk.content())) {
+            doc.put("original_content", chunk.content());
+        }
         doc.put("collection_name", collectionName);
         doc.put("doc_id", docId);
         doc.put("chunk_index", chunk.index());

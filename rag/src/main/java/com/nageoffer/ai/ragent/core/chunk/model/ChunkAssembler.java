@@ -75,8 +75,16 @@ public final class ChunkAssembler {
      * 关系库那边只剩展示文本，重走一遍装配拿到的是裸正文；该列为空时回落展示文本，人工建的块向量文本本就等于正文
      */
     public static Chunk restore(String chunkId, int index, String content, String embeddingText) {
+        return restore(chunkId, index, content, embeddingText, null);
+    }
+
+    public static Chunk restore(String chunkId, int index, String content, String embeddingText, String role) {
+        var metadata = ChunkMetadata.empty();
+        if (role != null) {
+            metadata = metadata.withExtras(java.util.Map.of("chunk_type", role));
+        }
         return new Chunk(chunkId, index, content,
-                StringUtils.hasText(embeddingText) ? embeddingText : content, ChunkMetadata.empty());
+                StringUtils.hasText(embeddingText) ? embeddingText : content, metadata);
     }
 
     /**

@@ -93,7 +93,7 @@ public class EsKeywordRetrieverService implements KeywordRetrieverService {
 
     private RetrievedChunk toChunk(Hit<KeywordHitDocument> hit) {
         KeywordHitDocument source = hit.source();
-        String content = source == null || source.getContent() == null ? "" : source.getContent();
+        String content = source == null ? "" : source.evidence();
         float score = hit.score() == null ? 0f : hit.score().floatValue();
         return RetrievedChunk.builder()
                 .id(hit.id())
@@ -106,9 +106,17 @@ public class EsKeywordRetrieverService implements KeywordRetrieverService {
     @Setter
     @Getter
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private static class KeywordHitDocument {
+    static class KeywordHitDocument {
 
         private String content;
+
+        @JsonProperty("original_content")
+        private String originalContent;
+
+        String evidence() {
+            if (originalContent != null) return originalContent;
+            return content == null ? "" : content;
+        }
 
         @JsonProperty("collection_name")
         private String collectionName;

@@ -23,18 +23,24 @@ import com.nageoffer.ai.ragent.core.chunk.model.ChunkAssembler;
 import com.nageoffer.ai.ragent.core.chunk.model.ChunkBudget;
 import com.nageoffer.ai.ragent.core.chunk.model.ChunkDraft;
 import com.nageoffer.ai.ragent.core.chunk.model.ChunkMetadata;
+import com.nageoffer.ai.ragent.core.chunk.model.ChunkRole;
+import com.nageoffer.ai.ragent.core.chunk.model.IngestionChunks;
+import com.nageoffer.ai.ragent.core.chunk.text.TextSplitter;
+import com.nageoffer.ai.ragent.core.ingest.IngestionSpec;
 import com.nageoffer.ai.ragent.core.parser.BlockTextRenderer;
 import com.nageoffer.ai.ragent.core.parser.model.Block;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 分块入口：解析产出的 Block 列表 → 成品块
  * <p>
- * 只有两个分支，分支依据是预算而不是用户选的策略：整文档单块，或按 Block 类型分发
+ * 标准模式按预算整篇或按 Block 分发。高级模式先按章节打包，再切子块。
  */
 @Service
 @RequiredArgsConstructor
@@ -52,6 +58,40 @@ public class ChunkingService {
             return wholeDocument(blocks);
         }
         return blockAwareChunkerDispatcher.dispatch(blocks, budget);
+    }
+
+    public IngestionChunks chunkForIngestion(
+            List<Block> blocks, IngestionSpec spec) {
+        var options = spec.indexing();
+        if (!options.advanced()) return new IngestionChunks(
+                chunk(blocks, spec.budget()), List.of());
+        List<Chunk> parents = new ArrayList<>();
+        List<Chunk> children = new ArrayList<>();
+        // Reuse the existing structure-aware dispatcher for parent section boundaries.
+        for (Chunk source : blockAwareChunkerDispatcher.dispatch(blocks, new ChunkBudget(options.parentMaxChars(), 0,
+                spec.budget().rowsPerChunk(), 1), true)) {
+            String body = TextSplitter.normalize(source.content());
+            if (body.lines().filter(line -> !line.isBlank()).allMatch(line -> line.strip().matches("#{1,6}\\s+.*")))
+                continue; // Ancestor-only headings remain in descendant outline metadata.
+
+            if (options.storeParents()) {
+                parents.add(ChunkAssembler.assemble(source.chunkId(), parents.size(), ChunkDraft.of(body,
+                        source.metadata().withExtras(Map.of("chunk_type", "PARENT")))));
+            }
+            ChunkRole role = options.contextual()
+                    ? (options.storeParents() ? ChunkRole.CONTEXT_CHILD : ChunkRole.CONTEXTUAL)
+                    : ChunkRole.CHILD;
+            var metadata = source.metadata().withExtras(options.storeParents()
+                    ? Map.of("chunk_type", role.name(), "parent_id", source.chunkId())
+                    : Map.of("chunk_type", role.name()));
+            SectionContext context = options.contextual() && options.contextCueChars() > 0
+                    ? SectionContext.from(body) : null;
+            for (String text : TextSplitter.split(body, options.childMaxChars(), options.childOverlapChars())) {
+                String indexBody = context == null ? null : context.enrich(text, options.contextCueChars());
+                children.add(ChunkAssembler.assemble(children.size(), ChunkDraft.of(text, indexBody, metadata)));
+            }
+        }
+        return new IngestionChunks(children, parents);
     }
 
     private List<Chunk> wholeDocument(List<Block> blocks) {

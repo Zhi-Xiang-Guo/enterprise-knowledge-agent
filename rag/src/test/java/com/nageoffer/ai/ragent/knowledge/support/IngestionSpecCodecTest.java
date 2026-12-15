@@ -40,6 +40,27 @@ class IngestionSpecCodecTest {
     private final IngestionSpecCodec codec = new IngestionSpecCodec(new ObjectMapper());
 
     @Test
+    void contextualModesRoundTripAndOldDocumentsKeepTheirBehavior() {
+        assertEquals("STANDARD", codec.read("{}").indexing().mode());
+        var legacy = codec.read("{\"indexingMode\":\"PARENT_CHILD\"}").indexing();
+        assertFalse(legacy.contextual());
+        assertTrue(legacy.storeParents());
+        var combined = codec.read(codec.normalize(
+                "{\"indexingMode\":\"contextual_parent_child\",\"contextCueChars\":0}")).indexing();
+        assertTrue(combined.contextual());
+        assertTrue(combined.storeParents());
+        assertEquals(0, combined.contextCueChars());
+        var single = codec.read(codec.normalize("{\"indexing\":{\"mode\":\"CONTEXTUAL\"}}")).indexing();
+        assertTrue(single.contextual());
+        assertFalse(single.storeParents());
+        assertEquals(96, single.contextCueChars());
+        for (String bad : new String[]{"-1", "257", "1.5"}) {
+            assertThrows(ClientException.class, () -> codec.normalize(
+                    "{\"indexingMode\":\"CONTEXTUAL\",\"contextCueChars\":" + bad + "}"));
+        }
+    }
+
+    @Test
     void wholeDocumentSurvivesSubmitStoreReloadRoundTrip() {
         String stored = codec.normalize(
                 "{\"parseProfile\":\"fidelity\",\"maxChars\":-1,\"overlapChars\":128,\"rowsPerChunk\":50}");

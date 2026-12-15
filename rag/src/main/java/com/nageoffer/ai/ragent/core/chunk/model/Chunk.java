@@ -51,6 +51,11 @@ public record Chunk(
         metadata = metadata == null ? ChunkMetadata.empty() : metadata;
     }
 
+    /** Contextual BM25 shares the vector input. The displayed evidence stays unchanged. */
+    public String keywordText() {
+        return ChunkRole.contextual((String) metadata.extras().get("chunk_type")) ? embeddingText : content;
+    }
+
     /**
      * 复制并替换元数据：块级加工（摘要 / 关键词）写扩展位用，向量文本不受影响，向量在此之前已算完
      */
