@@ -198,6 +198,8 @@ RAG / Agent 项目的效果既取决于模型，也取决于工程化能力。�
 
 MCP 客户端只在 `agent` 模块中装配，使用 AgentScope 连接和发现工具，服务地址配置在 `agent.mcp.servers`。意图树中的 MCP 节点仍指定可用工具及确认规则；Workflow 只识别知识库和系统意图，不连接 MCP 服务。`mcp-server` 是独立示例服务，使用与 AgentScope 一致的 MCP Java SDK 版本实现服务端协议。
 
+Agent 也支持原生 `search_web` 联网工具：设置 `WEB_SEARCH_ENABLED=true` 并注入 `YDC_API_KEY` 后，由后端直接调用搜索 API，无需 MCP Server 或意图树节点。配置、边界与自测方式见 [原生联网搜索工具](docs/web-search-tool.md)。
+
 - v1 是 Workflow 编排，路径写死在代码里：问题重写、意图识别、多路召回、组装生成，一步接一步走完。
 - v2 换成 Agentic 架构，路径由模型自己定：知识检索、MCP 工具和 Skills 技能都变成它手里的工具，查不查、查几次、查完接着干什么，在 ReAct 循环里边推理边决定。所以链路比 v1 长，也不再是一条直线。
 

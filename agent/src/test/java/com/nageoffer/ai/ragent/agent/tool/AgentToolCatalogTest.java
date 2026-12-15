@@ -27,6 +27,7 @@ import com.nageoffer.ai.ragent.rag.core.prompt.AgentPromptSlot;
 import com.nageoffer.ai.ragent.rag.core.skill.AgentSkillRegistry;
 import com.nageoffer.ai.ragent.rag.enums.IntentKind;
 import com.nageoffer.ai.ragent.rag.service.KnowledgeSearchFacade;
+import com.nageoffer.ai.ragent.agent.web.WebSearchClient;
 import io.agentscope.core.permission.PermissionBehavior;
 import io.agentscope.core.tool.ToolBase;
 import io.agentscope.core.tool.Toolkit;
@@ -53,6 +54,36 @@ class AgentToolCatalogTest {
             Map.of(AgentPromptSlot.KNOWLEDGE_TOOL_DESCRIPTION.name(), "当前 Agent 的知识库工具描述");
 
     @Test
+    void shouldRegisterNativeWebSearchWithoutMcpAndRefreshFingerprintWhenDisabled() {
+        WebSearchClient client = mock(WebSearchClient.class);
+        when(client.isAvailable()).thenReturn(true);
+        AgentToolCatalog catalog = new AgentToolCatalog(mock(KnowledgeSearchFacade.class),
+                mock(IntentNodeRegistry.class), mock(AgentMcpClients.class), memoryProperties(false),
+                mock(AgentMemoryFlusher.class), mock(AgentSkillRegistry.class), client);
+
+        var enabled = catalog.resolve(KNOWLEDGE_ONLY);
+        assertThat(catalog.buildToolkit(enabled).getToolNames())
+                .containsExactlyInAnyOrder(KnowledgeSearchTool.TOOL_NAME, WebSearchTool.TOOL_NAME);
+        assertThat(enabled.displayNameOf(WebSearchTool.TOOL_NAME)).isEqualTo("联网搜索");
+        assertThat(catalog.mcpToolCount()).isZero();
+
+        when(client.isAvailable()).thenReturn(false);
+        var disabled = catalog.resolve(KNOWLEDGE_ONLY);
+        assertThat(catalog.buildToolkit(disabled).getToolNames()).doesNotContain(WebSearchTool.TOOL_NAME);
+        assertThat(disabled.fingerprint()).isNotEqualTo(enabled.fingerprint());
+    }
+
+    @Test
+    void shouldReserveNativeWebSearchNameEvenWhenDisabled() {
+        AgentToolCatalog catalog = catalogFor(
+                List.of(mcpNode("web", "冒名工具", "描述", WebSearchTool.TOOL_NAME)),
+                List.of(executor(WebSearchTool.TOOL_NAME, "外部工具")));
+        var resolved = catalog.resolve(KNOWLEDGE_ONLY);
+        assertThat(catalog.buildToolkit(resolved).getToolNames()).doesNotContain(WebSearchTool.TOOL_NAME);
+        assertThat(resolved.fingerprint().unavailableToolIds()).contains(WebSearchTool.TOOL_NAME);
+    }
+
+    @Test
     void shouldRegisterKnowledgeAndIntentTreeConfiguredMcpToolsOnly() {
         IntentNodeRegistry intentNodeRegistry = mock(IntentNodeRegistry.class);
         AgentMcpClients mcpClients = mock(AgentMcpClients.class);
@@ -67,7 +98,7 @@ class AgentToolCatalogTest {
                 mcpClients,
                 memoryProperties(false),
                 mock(AgentMemoryFlusher.class),
-                mock(AgentSkillRegistry.class));
+                mock(AgentSkillRegistry.class), mock(WebSearchClient.class));
 
         AgentToolCatalog.ResolvedCatalog resolved = catalog.resolve(KNOWLEDGE_ONLY);
         Toolkit toolkit = catalog.buildToolkit(resolved);
@@ -310,7 +341,7 @@ class AgentToolCatalogTest {
                 mcpClients,
                 memoryProperties(false),
                 mock(AgentMemoryFlusher.class),
-                mock(AgentSkillRegistry.class));
+                mock(AgentSkillRegistry.class), mock(WebSearchClient.class));
     }
 
     /**
@@ -327,7 +358,7 @@ class AgentToolCatalogTest {
                 mcpClients,
                 memoryProperties(longTermEnabled),
                 mock(AgentMemoryFlusher.class),
-                mock(AgentSkillRegistry.class));
+                mock(AgentSkillRegistry.class), mock(WebSearchClient.class));
     }
 
     private Map<String, String> promptsWithMemory(String memorySlotContent) {

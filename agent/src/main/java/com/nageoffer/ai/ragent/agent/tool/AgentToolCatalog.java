@@ -23,6 +23,7 @@ import com.nageoffer.ai.ragent.agent.memory.AgentMemoryFlusher;
 import com.nageoffer.ai.ragent.agent.memory.AgentMemoryProperties;
 import com.nageoffer.ai.ragent.agent.skill.SkillLoadTool;
 import com.nageoffer.ai.ragent.agent.tool.AgentMcpClients.RemoteTool;
+import com.nageoffer.ai.ragent.agent.web.WebSearchClient;
 import com.nageoffer.ai.ragent.rag.core.intent.IntentNode;
 import com.nageoffer.ai.ragent.rag.core.intent.IntentNodeRegistry;
 import com.nageoffer.ai.ragent.rag.core.prompt.AgentPromptSlot;
@@ -47,7 +48,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 主 Agent 工具目录：固定注册 search_knowledge，并按意图树配置挂载当前可用的 MCP 工具
+ * 主 Agent 工具目录：注册原生工具，并按意图树配置挂载当前可用的 MCP 工具
  */
 @Slf4j
 @Component
@@ -59,7 +60,8 @@ public class AgentToolCatalog {
      * Toolkit 按名注册会覆盖，这几个名字不许 MCP 工具占用
      */
     private static final Set<String> RESERVED_TOOL_NAMES = Set.of(
-            KnowledgeSearchTool.TOOL_NAME, MemoryFlushTool.TOOL_NAME, SkillLoadTool.TOOL_NAME);
+            KnowledgeSearchTool.TOOL_NAME, MemoryFlushTool.TOOL_NAME, SkillLoadTool.TOOL_NAME,
+            WebSearchTool.TOOL_NAME);
 
     private final KnowledgeSearchFacade knowledgeSearchFacade;
     private final IntentNodeRegistry intentNodeRegistry;
@@ -67,6 +69,7 @@ public class AgentToolCatalog {
     private final AgentMemoryProperties memoryProperties;
     private final AgentMemoryFlusher memoryFlusher;
     private final AgentSkillRegistry skillRegistry;
+    private final WebSearchClient webSearchClient;
 
     /**
      * 解析当前可用工具并生成快照，同一请求内指纹与 Toolkit 都从此快照派生
@@ -76,7 +79,7 @@ public class AgentToolCatalog {
     public ResolvedCatalog resolve(Map<String, String> prompts) {
         McpResolution mcp = resolveMcpTools();
         return new ResolvedCatalog(resolveKnowledgeToolDescription(prompts), resolveMemoryToolDescription(prompts),
-                mcp.bindings, mcp.unavailableToolIds, skillRegistry.listEnabled());
+                mcp.bindings, mcp.unavailableToolIds, skillRegistry.listEnabled(), webSearchClient.isAvailable());
     }
 
     /**
@@ -87,6 +90,9 @@ public class AgentToolCatalog {
         Toolkit toolkit = new Toolkit();
         toolkit.registerAgentTool(new KnowledgeSearchTool(
                 catalog.knowledgeToolDescription, knowledgeSearchFacade));
+        if (catalog.webSearchEnabled) {
+            toolkit.registerAgentTool(new WebSearchTool(webSearchClient));
+        }
         if (catalog.memoryToolDescription != null) {
             toolkit.registerAgentTool(new MemoryFlushTool(catalog.memoryToolDescription, memoryFlusher));
         } else if (memoryProperties.isLongTermEnabled()) {
@@ -208,6 +214,7 @@ public class AgentToolCatalog {
          * 有启用技能时才挂 load_skill，没配技能的接入方看不到这个工具
          */
         private final boolean hasSkills;
+        private final boolean webSearchEnabled;
 
         private final Map<String, String> displayNames;
         private final Map<String, Map<String, String>> fieldLabels;
@@ -219,14 +226,28 @@ public class AgentToolCatalog {
                 List<McpToolBinding> bindings,
                 List<String> unavailableToolIds,
                 List<AgentSkill> skills) {
+            this(knowledgeToolDescription, memoryToolDescription, bindings, unavailableToolIds, skills, false);
+        }
+
+        public ResolvedCatalog(
+                String knowledgeToolDescription,
+                String memoryToolDescription,
+                List<McpToolBinding> bindings,
+                List<String> unavailableToolIds,
+                List<AgentSkill> skills,
+                boolean webSearchEnabled) {
             this.knowledgeToolDescription = knowledgeToolDescription;
             this.memoryToolDescription = memoryToolDescription;
             this.bindings = List.copyOf(bindings);
             this.unavailableToolIds = List.copyOf(unavailableToolIds);
             this.hasSkills = !skills.isEmpty();
+            this.webSearchEnabled = webSearchEnabled;
 
             Map<String, String> names = new LinkedHashMap<>();
             names.put(KnowledgeSearchTool.TOOL_NAME, KnowledgeSearchTool.DISPLAY_NAME);
+            if (webSearchEnabled) {
+                names.put(WebSearchTool.TOOL_NAME, WebSearchTool.DISPLAY_NAME);
+            }
             if (memoryToolDescription != null) {
                 names.put(MemoryFlushTool.TOOL_NAME, MemoryFlushTool.DISPLAY_NAME);
             }
@@ -242,7 +263,7 @@ public class AgentToolCatalog {
             this.fieldLabels = Collections.unmodifiableMap(labels);
             this.fingerprint = new ToolCatalogFingerprint(knowledgeToolDescription, memoryToolDescription,
                     this.bindings.stream().map(McpToolBinding::fingerprint).toList(),
-                    this.unavailableToolIds, hasSkills);
+                    this.unavailableToolIds, hasSkills, webSearchEnabled);
         }
 
         public ToolCatalogFingerprint fingerprint() {
@@ -291,7 +312,8 @@ public class AgentToolCatalog {
             String memoryToolDescription,
             List<McpToolFingerprint> mcpTools,
             List<String> unavailableToolIds,
-            boolean hasSkills) {
+            boolean hasSkills,
+            boolean webSearchEnabled) {
 
         public ToolCatalogFingerprint {
             mcpTools = List.copyOf(mcpTools);

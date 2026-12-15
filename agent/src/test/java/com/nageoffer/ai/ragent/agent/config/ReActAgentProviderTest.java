@@ -26,6 +26,7 @@ import com.nageoffer.ai.ragent.agent.skill.AgentSkillMaskingMiddleware;
 import com.nageoffer.ai.ragent.agent.state.PgAgentStateStore;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolBatchMiddleware;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolCatalog;
+import com.nageoffer.ai.ragent.agent.web.WebSearchClient;
 import com.nageoffer.ai.ragent.agent.tool.KnowledgeSearchTool;
 import com.nageoffer.ai.ragent.rag.core.intent.IntentNode;
 import com.nageoffer.ai.ragent.rag.core.intent.IntentNodeRegistry;
@@ -110,7 +111,7 @@ class ReActAgentProviderTest {
                 mcpClients,
                 new AgentMemoryProperties(),
                 mock(AgentMemoryFlusher.class),
-                mock(AgentSkillRegistry.class)));
+                mock(AgentSkillRegistry.class), mock(WebSearchClient.class)));
         agentProperties = new AgentProperties();
         model = mock(OpenAIChatModel.class);
         when(model.getModelName()).thenReturn("recovery-test");

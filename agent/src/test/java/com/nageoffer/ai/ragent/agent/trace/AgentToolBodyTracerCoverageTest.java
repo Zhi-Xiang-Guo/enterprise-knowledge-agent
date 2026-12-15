@@ -21,6 +21,7 @@ import com.nageoffer.ai.ragent.agent.memory.AgentMemoryFlusher;
 import com.nageoffer.ai.ragent.agent.memory.AgentMemoryProperties;
 import com.nageoffer.ai.ragent.agent.skill.AgentSkillMaskingMiddleware;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolCatalog;
+import com.nageoffer.ai.ragent.agent.web.WebSearchClient;
 import com.nageoffer.ai.ragent.agent.tool.AgentMcpClients;
 import com.nageoffer.ai.ragent.agent.tool.AgentMcpClients.RemoteTool;
 import com.nageoffer.ai.ragent.agent.tool.AgentToolExecutionFacts;
@@ -123,7 +124,7 @@ class AgentToolBodyTracerCoverageTest {
     @Test
     void shouldTraceEveryToolRegisteredInProductionToolkit() {
         Toolkit toolkit = productionToolkit();
-        assertThat(toolkit.getToolNames()).hasSizeGreaterThanOrEqualTo(4);
+        assertThat(toolkit.getToolNames()).hasSizeGreaterThanOrEqualTo(5);
 
         for (String toolName : toolkit.getToolNames()) {
             AgentTool tool = toolkit.getTool(toolName);
@@ -179,7 +180,7 @@ class AgentToolBodyTracerCoverageTest {
     }
 
     /**
-     * 按生产路径建目录：知识库、记忆、技能、MCP 四类工具一次全挂上
+     * 按生产路径建目录：知识库、联网、记忆、技能、MCP 工具一次全挂上
      */
     private Toolkit productionToolkit() {
         IntentNodeRegistry intentNodeRegistry = mock(IntentNodeRegistry.class);
@@ -202,13 +203,15 @@ class AgentToolBodyTracerCoverageTest {
         AgentMemoryProperties memoryProperties = new AgentMemoryProperties();
         memoryProperties.setLongTermEnabled(true);
 
+        WebSearchClient webSearchClient = mock(WebSearchClient.class);
+        when(webSearchClient.isAvailable()).thenReturn(true);
         AgentToolCatalog catalog = new AgentToolCatalog(
                 mock(KnowledgeSearchFacade.class),
                 intentNodeRegistry,
                 mcpClients,
                 memoryProperties,
                 mock(AgentMemoryFlusher.class),
-                skillRegistry);
+                skillRegistry, webSearchClient);
         return catalog.buildToolkit(catalog.resolve(prompts));
     }
 

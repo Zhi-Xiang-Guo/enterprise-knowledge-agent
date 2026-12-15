@@ -40,6 +40,12 @@ ragent:
     enabled: true
 
 agent:
+  web-search:
+    enabled: ${WEB_SEARCH_ENABLED:false} # 原生 search_web 工具；独立于 RAG 联网召回和 MCP Server
+    api-key: ${YDC_API_KEY:}
+    api-url: https://ydc-index.io/v1/search
+    timeout-seconds: 10
+    max-concurrent-requests: 8
   mcp:
     servers:
       - name: default
