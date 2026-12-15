@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Ragent · 逐题对照</title>
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#142e38,#ebf4f5);--soft:light-dark(#52666d,#b7c8d0);
+--paper:light-dark(#f5f7f8,#101d22);--sheet:light-dark(#fff,#192c34);--line:light-dark(#dbe4e7,#34505c);
+--teal:light-dark(#006e61,#6ee7cf);--active:light-dark(#e2f4ee,#123c38);--warn:light-dark(#a53c14,#ffb795)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1340px;margin:auto;padding:28px 4vw}
+header,.filters,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:22px}
+h1,h2,h3,p{margin:0}h1{font-size:25px}h2{font-size:19px;margin:6px 0 16px}h3{font-size:15px}
+small,summary,#count{color:var(--soft);font-size:13px}
+b,.up{color:var(--teal)}.down{color:var(--warn)}
+small,code,pre{overflow-wrap:anywhere;white-space:pre-wrap}
+code{font-size:13px}
+button,input,select{color:inherit;font:inherit;border:1px solid var(--line);border-radius:7px;background:var(--sheet);padding:9px 11px;max-width:100%}
+input{flex:1;min-width:160px}
+button,select,summary{cursor:pointer}
+.filters{margin:18px 0}
+.layout{display:grid;grid-template-columns:minmax(240px,27%) minmax(0,1fr);gap:18px;align-items:start}
+#list{max-height:76vh;overflow:auto;border-top:1px solid var(--line)}
+#list button{width:100%;border:0;text-align:left;background:transparent;padding:13px 10px;border-radius:0;border-bottom:1px solid var(--line)}
+#list button[aria-pressed=true],#list button:hover{background:var(--active)}
+#list .row{justify-content:space-between;gap:6px;margin-bottom:5px}
+#list p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+article{background:var(--sheet);padding:22px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:18px 0}
+section p,details,summary{margin:8px 0}summary{font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{font-weight:400;text-align:right;padding:8px 5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left}th{color:var(--soft)}
+td:last-child{font-weight:500}pre{font-size:13px;max-height:38vh;overflow:auto}
+@media(max-width:800px){main{padding:16px}.layout,.cols{grid-template-columns:1fr}#list{max-height:200px}article{padding:15px}}
+</style>
+<main>
+<header><div><small>RAGENT　 /　离线评测</small><h1 id="title"></h1></div><div id="stat"></div></header>
+<small id="scope"></small>
+<div class="filters">
+<input type="search" id="search" aria-label="按题号或问题检索" placeholder="搜索题号、问题或失败阶段">
+<select id="metric" aria-label="对照指标"></select>
+<select id="filter" aria-label="变化类型">
+<option value="">全部变化</option><option>提升</option><option>下降</option><option>持平</option><option>请求异常</option><option>待复核</option>
+</select><span id="count" aria-live="polite"></span>
+</div>
+<div class="layout"><nav id="list" aria-label="题目列表"></nav><article id="detail"></article></div>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const get = id => document.getElementById(id)
+const data = JSON.parse(get("data").textContent)
+const {pairs, summary, labels} = data
+let selected = pairs[0].id
+function add(parent, tag, text, cls) {
+  const node = document.createElement(tag)
+  if (text != null) node.textContent = text
+  if (cls) node.className = cls
+  parent.append(node)
+  return node
+}
+const fmt = n => n == null ? "—" : Number(n.toFixed(4)).toString()
+const signed = n => n > 0 ? "+" + fmt(n) : fmt(n)
+const direction = n => n == null ? "未配对" : n > 0 ? "提升" : n < 0 ? "下降" : "持平"
+const tone = n => n > 0 ? "up" : n < 0 ? "down" : ""
+function fold(box, name, text) {
+  const group = add(box, "details")
+  add(group, "summary", name)
+  add(group, "pre", text)
+}
+function table(box, rows) {
+  const tab = add(box, "table")
+  rows.forEach((row,i) => {
+    const tr = add(tab, "tr")
+    row.forEach((cell,j) => add(tr, i ? "td" : "th", cell, i && j === 3 ? tone(Number(cell)) : ""))
+  })
+}
+function arm(box, side, title) {
+  const block = add(box, "section")
+  add(block,"h3",title)
+  add(block,"small",side.status + (side.error ? " · " + side.error : ""),side.status === "OK" ? "" : "down")
+  add(block,"p",side.issues.length ? side.issues.join(" · ") : (side.status==="OK" ? "未标记质量问题" : "请求异常"),side.issues.length ? "down" : "")
+  if (side.answer != null) add(block,"p","答案　"+(side.answer || "（空答）"))
+  if (side.draft != null) add(block,"small","草稿　"+(side.draft || "（空）"))
+  if (side.cited) add(block,"p","引用　"+JSON.stringify(side.cited))
+  if (side.ranking) fold(block,"查看文档名次",side.ranking.map((x,i)=> (i+1)+"　"+x).join("\n"))
+  if (side.stages.length) {
+    const rows = [["阶段","块数","命中"]]
+    for (const s of side.stages) rows.push([s.name,s.n,s.hits])
+    table(block,rows)
+  }
+  if (side.units) fold(block,"命中块 → 上下文",side.units.join("\n"))
+  if (side.context) fold(block,"最终上下文",side.context)
+}
+function detail(pair) {
+  const box = get("detail")
+  box.replaceChildren()
+  if (!pair) { add(box,"p","没有匹配的题目"); return }
+  add(box,"small",pair.id+"　/　"+pair.split)
+  add(box,"h2",pair.question)
+  if(pair.gold) add(box,"p","参考　"+pair.gold)
+  if(pair.quotes.length) {
+    pair.quotes.forEach((q,i) => fold(box,"证据 "+(i+1)+"　"+q.slice(0,40)+(q.length>40?"…":""),q))
+    add(box,"small","阶段命中列显示命中的证据编号，按正确来源核验。")
+  }
+  const cols=add(box,"div",null,"cols")
+  arm(cols,pair.a,labels[0]); arm(cols,pair.b,labels[1])
+  const rows=[["单题指标","基线","候选","差值"]]
+  const names=new Set([get("metric").value,...Object.keys(pair.a.metrics),...Object.keys(pair.b.metrics)])
+  for(const k of names) if(k) rows.push([k,fmt(pair.a.metrics[k]),fmt(pair.b.metrics[k]),signed(pair.delta[k])])
+  if(rows.length>1) table(box,rows)
+}
+function refresh() {
+  const metric=get("metric").value, filter=get("filter").value, text=get("search").value.trim().toLowerCase()
+  const stat=summary[metric]
+  get("stat").textContent=stat ? "共同有效 "+stat.n+" 题　"+fmt(stat.baseline)+" → "+fmt(stat.candidate)+"　平均差 "+signed(stat.mean)+"　提升 "+stat.wins+" · 持平 "+stat.ties+" · 下降 "+stat.losses : "该组无可配对指标"
+  const found=pairs.filter(p => {
+    if (![p.id,p.question,...p.a.issues,...p.b.issues].join(" ").toLowerCase().includes(text)) return false
+    if (filter==="请求异常") return p.a.status!=="OK" || p.b.status!=="OK"
+    if (filter==="待复核") return p.a.issues.length || p.b.issues.length
+    return !filter || direction(p.delta[metric])===filter
+  })
+  get("count").textContent=found.length+" / "+pairs.length+" 题"
+  const list=get("list")
+  list.replaceChildren()
+  const current=found.find(p=>p.id===selected) || found[0]
+  selected=current?.id
+  for(const p of found) {
+    const btn=add(list,"button"), row=add(btn,"div",null,"row"), value=p.delta[metric]
+    add(row,"code",p.id)
+    add(row,"small",value==null ? "未配对" : signed(value),tone(value))
+    add(btn,"p",p.question)
+    btn.setAttribute("aria-pressed",String(p.id===selected))
+    btn.onclick=()=>{
+      selected=p.id
+      list.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed","false")
+      btn.setAttribute("aria-pressed","true")
+      detail(p)
+    }
+  }
+  detail(current)
+}
+get("title").textContent=data.suite+" · 逐题对照"
+get("scope").textContent=data.crossSource
+    ? "跨来源对照。检索、模型和答案形式可能同时变化，差值无法归因于单个策略。"
+    : "仅对双方成功且指标有定义的题目计算差值。请求异常可单独筛选。"
+for(const key of Object.keys(summary)) add(get("metric"),"option",key)
+if(summary[data.primary]) get("metric").value=data.primary
+for(const id of ["metric","filter","search"]) get(id).oninput=refresh
+refresh()
+</script>
+</html>
