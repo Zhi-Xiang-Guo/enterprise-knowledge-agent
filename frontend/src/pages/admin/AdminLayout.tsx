@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Bot,
+  ChartNoAxesCombined,
   ChevronDown,
   ChevronRight,
   ChevronsLeft,
@@ -148,6 +149,11 @@ const menuGroups: MenuGroup[] = [
         icon: KeyRound
       },
       {
+        path: "/admin/evaluation",
+        label: "RAG 评测",
+        icon: ChartNoAxesCombined
+      },
+      {
         path: "/admin/traces",
         label: "链路追踪",
         icon: Workflow
@@ -190,6 +196,7 @@ const breadcrumbMap: Record<string, string> = {
   "intent-tree": "意图树配置",
   "intent-list": "意图列表",
   ingestion: "数据通道",
+  evaluation: "RAG 评测",
   traces: "链路追踪",
   "change-logs": "审计日志",
   "sample-questions": "示例问题",

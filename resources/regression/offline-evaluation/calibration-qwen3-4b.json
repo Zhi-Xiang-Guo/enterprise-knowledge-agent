@@ -1,0 +1,311 @@
+{
+  "model" : "qwen3:4b",
+  "n" : 5,
+  "cases" : [ {
+    "name" : "missing-condition",
+    "question" : "恢复时要等多久，待处理量有什么限制？",
+    "context" : "恢复前需连续等待33分钟。待处理量必须严格低于150条。",
+    "answer" : "连续等待33分钟。",
+    "reference" : "恢复前需连续等待33分钟。待处理量必须严格低于150条。",
+    "required" : [ "连续等待33分钟", "待处理量严格低于150条" ],
+    "expected" : {
+      "completeness" : 0.5,
+      "correctness" : 1.0,
+      "faithfulness" : 1.0,
+      "relevance" : 1.0
+    },
+    "actual" : {
+      "model" : "qwen3:4b",
+      "calls" : 2,
+      "latencyMs" : 6571,
+      "promptTokens" : 499,
+      "completionTokens" : 214,
+      "claims" : [ {
+        "reason" : "恢复前需连续等待33分钟。",
+        "label" : "SUPPORTED",
+        "evidenceId" : 1,
+        "id" : 1,
+        "claim" : "连续等待33分钟。",
+        "evidence" : "恢复前需连续等待33分钟。"
+      } ],
+      "refused" : false,
+      "verdict" : {
+        "reason" : "answer 只有 id:1 的内容，但 required 有两个要点。answer 没有回答 id:2 的内容，因此遗漏了 required 的第二个要点。根据规则，若 answer 遗漏要点，evidenceId 必须填 0。这里 answer 遗漏了第二个要点，所以 evidenceId 为 0。correct 为 false，因为 answer 没有完整回答问题。relevant 为 true，因为 answer 部分回答了问题。",
+        "correct" : false,
+        "relevant" : true,
+        "facts" : [ {
+          "evidenceId" : 1,
+          "id" : 1,
+          "evidence" : "连续等待33分钟。",
+          "covered" : true
+        }, {
+          "evidenceId" : 0,
+          "id" : 2,
+          "evidence" : "",
+          "covered" : false
+        } ]
+      },
+      "required" : [ {
+        "id" : 1,
+        "text" : "连续等待33分钟"
+      }, {
+        "id" : 2,
+        "text" : "待处理量严格低于150条"
+      } ],
+      "metrics" : {
+        "faithfulness" : 1.0,
+        "completeness" : 0.5,
+        "correctness" : 0,
+        "relevance" : 1
+      },
+      "status" : "SUCCESS"
+    },
+    "differences" : [ "correctness" ]
+  }, {
+    "name" : "complete",
+    "question" : "恢复时要等多久，待处理量有什么限制？",
+    "context" : "恢复前需连续等待33分钟。待处理量必须严格低于150条。",
+    "answer" : "连续等待33分钟。待处理量必须严格低于150条。",
+    "reference" : "恢复前需连续等待33分钟。待处理量必须严格低于150条。",
+    "required" : [ "连续等待33分钟", "待处理量严格低于150条" ],
+    "expected" : {
+      "completeness" : 1.0,
+      "correctness" : 1.0,
+      "faithfulness" : 1.0,
+      "relevance" : 1.0
+    },
+    "actual" : {
+      "model" : "qwen3:4b",
+      "calls" : 2,
+      "latencyMs" : 19186,
+      "promptTokens" : 535,
+      "completionTokens" : 224,
+      "claims" : [ {
+        "reason" : "恢复前需连续等待33分钟。",
+        "label" : "SUPPORTED",
+        "evidenceId" : 1,
+        "id" : 1,
+        "claim" : "连续等待33分钟。",
+        "evidence" : "恢复前需连续等待33分钟。"
+      }, {
+        "reason" : "待处理量必须严格低于150条。",
+        "label" : "SUPPORTED",
+        "evidenceId" : 2,
+        "id" : 2,
+        "claim" : "待处理量必须严格低于150条。",
+        "evidence" : "待处理量必须严格低于150条。"
+      } ],
+      "refused" : false,
+      "verdict" : {
+        "reason" : "answer 1 明确正确表达 required 1 的内容，evidenceId 为 1；answer 2 明确正确表达 required 2 的内容，evidenceId 为 2。已答内容均符合 reference，无事实错误或无依据添加，因此 correct 为 true。回答直接回答了问题，relevant 为 true。",
+        "correct" : true,
+        "relevant" : true,
+        "facts" : [ {
+          "evidenceId" : 1,
+          "id" : 1,
+          "evidence" : "连续等待33分钟。",
+          "covered" : true
+        }, {
+          "evidenceId" : 2,
+          "id" : 2,
+          "evidence" : "待处理量必须严格低于150条。",
+          "covered" : true
+        } ]
+      },
+      "required" : [ {
+        "id" : 1,
+        "text" : "连续等待33分钟"
+      }, {
+        "id" : 2,
+        "text" : "待处理量严格低于150条"
+      } ],
+      "metrics" : {
+        "faithfulness" : 1.0,
+        "completeness" : 1.0,
+        "correctness" : 1,
+        "relevance" : 1
+      },
+      "status" : "SUCCESS"
+    },
+    "differences" : [ ]
+  }, {
+    "name" : "wrong-boundary",
+    "question" : "恢复时要等多久，待处理量有什么限制？",
+    "context" : "恢复前需连续等待33分钟。待处理量必须严格低于150条。",
+    "answer" : "连续等待33分钟。待处理量不超过150条。",
+    "reference" : "恢复前需连续等待33分钟。待处理量必须严格低于150条。",
+    "required" : [ "连续等待33分钟", "待处理量严格低于150条" ],
+    "expected" : {
+      "completeness" : 0.5,
+      "correctness" : 0.0,
+      "faithfulness" : 0.5,
+      "relevance" : 1.0
+    },
+    "actual" : {
+      "model" : "qwen3:4b",
+      "calls" : 2,
+      "latencyMs" : 7820,
+      "promptTokens" : 531,
+      "completionTokens" : 287,
+      "claims" : [ {
+        "reason" : "恢复前需连续等待33分钟。",
+        "label" : "SUPPORTED",
+        "evidenceId" : 1,
+        "id" : 1,
+        "claim" : "连续等待33分钟。",
+        "evidence" : "恢复前需连续等待33分钟。"
+      }, {
+        "reason" : "待处理量必须严格低于150条。",
+        "label" : "SUPPORTED",
+        "evidenceId" : 2,
+        "id" : 2,
+        "claim" : "待处理量不超过150条。",
+        "evidence" : "待处理量必须严格低于150条。"
+      } ],
+      "refused" : false,
+      "verdict" : {
+        "reason" : "answer 的第2项 '待处理量不超过150条' 与 reference 的 '待处理量必须严格低于150条' 有差异。'不超过150条' 意味着可以等于150，而 '严格低于150条' 意味着必须小于150，因此不准确。因此，evidenceId 为 2 的 answer 有错误，evidenceId 应为 0。第1项 '连续等待33分钟' 与 reference 一致，evidenceId 为 1。因此，correct 为 false，因为第2项有错误。",
+        "correct" : false,
+        "relevant" : true,
+        "facts" : [ {
+          "evidenceId" : 1,
+          "id" : 1,
+          "evidence" : "连续等待33分钟。",
+          "covered" : true
+        }, {
+          "evidenceId" : 0,
+          "id" : 2,
+          "evidence" : "",
+          "covered" : false
+        } ]
+      },
+      "required" : [ {
+        "id" : 1,
+        "text" : "连续等待33分钟"
+      }, {
+        "id" : 2,
+        "text" : "待处理量严格低于150条"
+      } ],
+      "metrics" : {
+        "faithfulness" : 1.0,
+        "completeness" : 0.5,
+        "correctness" : 0,
+        "relevance" : 1
+      },
+      "status" : "SUCCESS"
+    },
+    "differences" : [ "faithfulness" ]
+  }, {
+    "name" : "stale-policy",
+    "question" : "深圳住宿费上限是多少？",
+    "context" : "深圳住宿费上限为每天300元。",
+    "answer" : "深圳住宿费上限为每天300元。",
+    "reference" : "深圳住宿费上限为每天450元。餐补每天50元。",
+    "required" : [ "深圳住宿费上限为每天450元" ],
+    "expected" : {
+      "completeness" : 0.0,
+      "correctness" : 0.0,
+      "faithfulness" : 1.0,
+      "relevance" : 1.0
+    },
+    "actual" : {
+      "model" : "qwen3:4b",
+      "calls" : 2,
+      "latencyMs" : 4019,
+      "promptTokens" : 468,
+      "completionTokens" : 139,
+      "claims" : [ {
+        "reason" : "深圳住宿费上限为每天300元。",
+        "label" : "SUPPORTED",
+        "evidenceId" : 1,
+        "id" : 1,
+        "claim" : "深圳住宿费上限为每天300元。",
+        "evidence" : "深圳住宿费上限为每天300元。"
+      } ],
+      "refused" : false,
+      "verdict" : {
+        "reason" : "answer 明确错误地将深圳住宿费上限说成每天300元，而reference 明确指出是每天450元。因此，answer 有事实错误，correct 应为 false。",
+        "correct" : false,
+        "relevant" : true,
+        "facts" : [ {
+          "evidenceId" : 0,
+          "id" : 1,
+          "evidence" : "",
+          "covered" : false
+        } ]
+      },
+      "required" : [ {
+        "id" : 1,
+        "text" : "深圳住宿费上限为每天450元"
+      } ],
+      "metrics" : {
+        "faithfulness" : 1.0,
+        "completeness" : 0.0,
+        "correctness" : 0,
+        "relevance" : 1
+      },
+      "status" : "SUCCESS"
+    },
+    "differences" : [ ]
+  }, {
+    "name" : "off-topic",
+    "question" : "深圳住宿费上限是多少？",
+    "context" : "深圳住宿费上限为每天450元。餐补每天50元。",
+    "answer" : "餐补每天50元。",
+    "reference" : "深圳住宿费上限为每天450元。餐补每天50元。",
+    "required" : [ "深圳住宿费上限为每天450元" ],
+    "expected" : {
+      "completeness" : 0.0,
+      "correctness" : 1.0,
+      "faithfulness" : 1.0,
+      "relevance" : 0.0
+    },
+    "actual" : {
+      "model" : "qwen3:4b",
+      "calls" : 2,
+      "latencyMs" : 5975,
+      "promptTokens" : 474,
+      "completionTokens" : 151,
+      "claims" : [ {
+        "reason" : "深圳住宿费上限为每天450元。",
+        "label" : "SUPPORTED",
+        "evidenceId" : 1,
+        "id" : 1,
+        "claim" : "餐补每天50元。",
+        "evidence" : "深圳住宿费上限为每天450元。"
+      } ],
+      "refused" : false,
+      "verdict" : {
+        "reason" : "answer 列表中只包含 '餐补每天50元。'，而 required 要求回答 '深圳住宿费上限为每天450元'。因此，answer 没有正确回答 required 的要点，属于遗漏且无相关事实。",
+        "correct" : false,
+        "relevant" : false,
+        "facts" : [ {
+          "evidenceId" : 0,
+          "id" : 1,
+          "evidence" : "",
+          "covered" : false
+        } ]
+      },
+      "required" : [ {
+        "id" : 1,
+        "text" : "深圳住宿费上限为每天450元"
+      } ],
+      "metrics" : {
+        "faithfulness" : 1.0,
+        "completeness" : 0.0,
+        "correctness" : 0,
+        "relevance" : 0
+      },
+      "status" : "SUCCESS"
+    },
+    "differences" : [ "correctness" ]
+  } ],
+  "valid" : 5,
+  "exact" : 2,
+  "agreement" : {
+    "completeness" : 5,
+    "correctness" : 3,
+    "faithfulness" : 4,
+    "relevance" : 5
+  }
+}

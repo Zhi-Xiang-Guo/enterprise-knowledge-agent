@@ -55,6 +55,9 @@ frontend/*.tsbuildinfo
 frontend/vite.config.js
 frontend/vite.config.d.ts
 
+# Local regression reports and raw responses
+/resources/regression/*/artifacts/
+
 # Local settings, credentials and generated analysis files
 /.env
 /.env.*

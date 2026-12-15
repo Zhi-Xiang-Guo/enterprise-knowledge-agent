@@ -158,6 +158,12 @@ export const router = createBrowserRouter([
         element: <IngestionPage />
       },
       {
+        path: "evaluation",
+        lazy: async () => ({
+          Component: (await import("@/pages/admin/evaluation/AdminEvaluationPage")).AdminEvaluationPage
+        })
+      },
+      {
         path: "traces",
         element: <RagTracePage />
       },

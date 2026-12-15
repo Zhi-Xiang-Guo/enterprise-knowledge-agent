@@ -216,6 +216,8 @@ CREATE TABLE t_knowledge_chunk (
     char_count     INTEGER,
     token_count    INTEGER,
     embedding_text TEXT,
+    chunk_type VARCHAR(16) NOT NULL DEFAULT 'STANDARD',
+    parent_id VARCHAR(20),
     enabled        SMALLINT    NOT NULL DEFAULT 1,
     created_by     VARCHAR(20) NOT NULL,
     updated_by     VARCHAR(20),
