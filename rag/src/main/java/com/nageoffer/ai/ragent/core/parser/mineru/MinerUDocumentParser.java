@@ -35,6 +35,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -165,10 +166,10 @@ public class MinerUDocumentParser implements DocumentParser {
 
         // 3. 阻塞等待完成，上传动作本身就触发 MinerU 提交解析，无需再调提交接口
         MinerUStatus status;
+        CompletableFuture<MinerUStatus> pending = pollingExecutor
+                .submitAndAwait(ticket.batchId(), Duration.ofSeconds(properties.getTimeoutSeconds()));
         try {
-            status = pollingExecutor
-                    .submitAndAwait(ticket.batchId(), Duration.ofSeconds(properties.getTimeoutSeconds()))
-                    .get(properties.getTimeoutSeconds() + 30, TimeUnit.SECONDS);
+            status = pending.get(properties.getTimeoutSeconds() + 30, TimeUnit.SECONDS);
         } catch (TimeoutException e) {
             throw new ServiceException("MinerU 等待超时(包含调度缓冲)batchId=" + ticket.batchId());
         } catch (InterruptedException e) {
@@ -180,6 +181,10 @@ public class MinerUDocumentParser implements DocumentParser {
                 throw re;
             }
             throw new ServiceException("MinerU 等待异常 batchId=" + ticket.batchId() + ": " + cause.getMessage());
+        } finally {
+            // 调用方超时或中断时停止后续轮询，再由外层释放许可；已完成的 Future 不受影响。
+            // 取消的是本地轮询，不代表取消 MinerU 已接收的远端解析或在途 HTTP 请求。
+            pending.cancel(false);
         }
 
         // 4. 下载 zip
