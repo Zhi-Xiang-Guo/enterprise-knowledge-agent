@@ -216,6 +216,8 @@ CREATE TABLE t_knowledge_chunk (
     char_count     INTEGER,
     token_count    INTEGER,
     embedding_text TEXT,
+    chunk_type VARCHAR(16) NOT NULL DEFAULT 'STANDARD',
+    section_id VARCHAR(20),
     enabled        SMALLINT    NOT NULL DEFAULT 1,
     created_by     VARCHAR(20) NOT NULL,
     updated_by     VARCHAR(20),
@@ -1034,3 +1036,5 @@ COMMENT ON COLUMN t_agent_memory_cursor.user_id IS '用户ID';
 COMMENT ON COLUMN t_agent_memory_cursor.last_message_id IS '已整理到的最后一条用户消息ID，之后的用户消息待整理；NULL 表示从该用户第一条消息开始';
 COMMENT ON COLUMN t_agent_memory_cursor.create_time IS '首次纳入长期记忆的时刻';
 COMMENT ON COLUMN t_agent_memory_cursor.update_time IS '最近一次推进游标的时刻';
+
+CREATE INDEX IF NOT EXISTS idx_chunk_doc_section_order ON t_knowledge_chunk (doc_id, section_id, chunk_index);
